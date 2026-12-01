@@ -244,16 +244,42 @@
     .eye-pupil {
       position: relative;
       z-index: 7;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 50% 50%, #fef08a 0%, #fb923c 38%, #dc2626 76%, #450a0a 100%);
-      border: 2px solid rgba(254, 240, 138, 0.78);
+      width: 18px;
+      height: 30px;
+      border-radius: 44% 44% 46% 46%;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.28) 0%, transparent 45%),
+        linear-gradient(180deg, #18181b 0%, #09090b 52%, #450a0a 100%);
+      border: 1.5px solid rgba(248, 113, 113, 0.55);
       box-shadow:
-        0 0 18px #ff5722,
-        0 0 32px #ef4444,
-        inset 0 0 8px rgba(255, 255, 255, 0.7);
-      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s ease, height 0.25s ease, border-color 0.25s ease;
+        0 0 12px rgba(0, 0, 0, 0.95),
+        0 0 20px rgba(220, 38, 38, 0.55),
+        inset 0 0 8px rgba(0, 0, 0, 0.98);
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s ease, height 0.25s ease, border-radius 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .eye-pupil::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: inherit;
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+    }
+
+    /* Reflexo especular fixo na superfície externa da lente para sensação de mira direta */
+    .eye-socket .cornea-glint {
+      position: absolute;
+      top: 26%;
+      left: 38%;
+      width: 14px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      transform: rotate(-18deg);
+      pointer-events: none;
+      z-index: 10;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.14);
     }
 
     .camera-aperture {
@@ -302,8 +328,74 @@
     }
 
     .eye-socket.aperture-closed .eye-pupil {
-      width: 20px;
-      height: 20px;
+      width: 12px;
+      height: 28px;
+      border-radius: 36%;
+    }
+
+    .eye-socket.aperture-wide {
+      --aperture-open: 26px;
+      --aperture-twist: 8deg;
+    }
+
+    .eye-socket.aperture-wide .eye-pupil {
+      width: 22px;
+      height: 26px;
+      border-radius: 46%;
+    }
+
+    /* Modo hostil / raiva do olho: olhar de assassino, frio, estreito e cravado */
+    .eye-socket.angry {
+      --eye-color: #ef4444;
+      --eye-glow: rgba(239, 68, 68, 0.96);
+      --terminal-border: rgba(239, 68, 68, 0.92);
+      border-color: rgba(248, 113, 113, 0.92);
+      box-shadow:
+        0 0 48px rgba(0, 0, 0, 0.99),
+        inset 0 18px 24px rgba(0, 0, 0, 0.96),
+        inset 0 -18px 24px rgba(0, 0, 0, 0.96),
+        0 0 42px rgba(185, 28, 28, 0.85);
+    }
+
+    .eye-socket.angry .eye-ring {
+      animation-duration: 9s;
+      opacity: 0.92;
+    }
+
+    .eye-socket.angry .lens-glass-ring {
+      border-color: #dc2626;
+      box-shadow:
+        0 0 14px #dc2626,
+        0 0 30px rgba(185, 28, 28, 0.88),
+        inset 0 0 12px rgba(0, 0, 0, 0.9);
+      background: radial-gradient(circle, rgba(127, 29, 29, 0.25) 40%, rgba(69, 10, 10, 0.55) 82%, transparent 100%);
+    }
+
+    .eye-socket.angry .eye-pupil {
+      width: 11px;
+      height: 34px;
+      border-radius: 32%;
+      background: linear-gradient(180deg, #09090b 0%, #1c1917 55%, #7f1d1d 100%);
+      border-color: rgba(254, 202, 202, 0.72);
+      box-shadow:
+        0 0 14px rgba(0, 0, 0, 0.98),
+        0 0 26px rgba(220, 38, 38, 0.75);
+    }
+
+    /* Modo de corrupção extrema / ponto de não-retorno */
+    .eye-socket.corrupted {
+      border-color: #ef4444;
+      box-shadow:
+        0 0 55px rgba(220, 38, 38, 0.95),
+        inset 0 0 28px rgba(127, 29, 29, 0.85);
+    }
+
+    .eye-socket.corrupted .eye-pupil {
+      width: 9px;
+      height: 38px;
+      border-radius: 28%;
+      background: linear-gradient(180deg, #000000 0%, #450a0a 65%, #dc2626 100%);
+      border-color: rgba(248, 113, 113, 0.85);
     }
 
     .eye-socket.aperture-wide {
@@ -481,6 +573,7 @@
     <section class="my-3 flex flex-col items-center justify-center bg-black/75 border border-emerald-500/25 rounded-2xl py-5 px-4 backdrop-blur-md">
       <div id="eyeSocket" class="eye-socket" title="Núcleo Óptico da Inteligência Artificial">
         <div class="eye-ring"></div>
+        <span class="cornea-glint" aria-hidden="true"></span>
         <div id="eyeIris" class="eye-iris">
           <div id="lensGlassRing" class="lens-glass-ring"></div>
           <div class="camera-aperture" aria-hidden="true">
@@ -997,19 +1090,25 @@
       const clampedX = Math.max(-1, Math.min(1, normX));
       const clampedY = Math.max(-1, Math.min(1, normY));
 
-      const focusScale = state.isAngry ? 0.34 : 1;
+      // No modo hostil/raiva, a mira fica mais centralizada e cravada em quem olha a tela
+      const focusScale = state.isAngry ? 0.22 : 1;
 
-      const irisX = clampedX * 32 * focusScale;
-      const irisY = clampedY * 14 * focusScale;
-      const rotY = clampedX * 26 * focusScale;
-      const rotX = -clampedY * 22 * focusScale;
+      // Paralaxe em camadas: íris recuada, lente intermediária e pupila avançada mirando direto
+      const irisX = clampedX * 26 * focusScale;
+      const irisY = clampedY * 11 * focusScale;
+      const lensX = clampedX * 30 * focusScale;
+      const lensY = clampedY * 13 * focusScale;
+      const pupilX = clampedX * 35 * focusScale;
+      const pupilY = clampedY * 15 * focusScale;
+      const rotY = clampedX * 24 * focusScale;
+      const rotX = -clampedY * 20 * focusScale;
 
       eyeIris.style.transform = `translate3d(${irisX.toFixed(1)}px, ${irisY.toFixed(1)}px, 0px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg)`;
       if (lensGlassRing) {
-        lensGlassRing.style.transform = `translate3d(${(clampedX * 8 * focusScale).toFixed(1)}px, ${(clampedY * 4.5 * focusScale).toFixed(1)}px, 0px)`;
+        lensGlassRing.style.transform = `translate3d(${lensX.toFixed(1)}px, ${lensY.toFixed(1)}px, 4px)`;
       }
       if (eyePupil) {
-        eyePupil.style.transform = `translate3d(${(clampedX * 13 * focusScale).toFixed(1)}px, ${(clampedY * 7 * focusScale).toFixed(1)}px, 0px)`;
+        eyePupil.style.transform = `translate3d(${pupilX.toFixed(1)}px, ${pupilY.toFixed(1)}px, 8px)`;
       }
     }
 
@@ -2200,82 +2299,4 @@
         }, 3200);
       }
 
-      if (state.isHijackingInput || state.isTyping || state.isFrozenStare || state.isBlueFocusLock) return;
-      const current = userInput.value;
-
-      for (const rule of hijackRules) {
-        if (rule.trigger.test(current) && current.length < rule.completion.length) {
-          state.isHijackingInput = true;
-          userInput.readOnly = true;
-          triggerGlitch(260);
-
-          let pos = current.length;
-          const hijackTimer = setInterval(() => {
-            userInput.value = rule.completion.slice(0, pos + 1);
-            pos++;
-            if (pos >= rule.completion.length) {
-              clearInterval(hijackTimer);
-              setTimeout(() => {
-                const finalText = userInput.value;
-                userInput.value = '';
-                userInput.readOnly = false;
-                state.isHijackingInput = false;
-                appendUserMessage(finalText);
-                if (!state.isFrozenStare && !state.isBlueFocusLock) {
-                  setAngryExpression(true);
-                  scheduleReply(rule.robotFollowup, true, 400, true);
-                }
-              }, 450);
-            }
-          }, 35);
-          break;
-        }
-      }
-    });
-
-    // =========================================================================
-    // 9. FALSA EXTRAÇÃO DE ARQUIVOS E DETECÇÕES DO SISTEMA
-    // =========================================================================
-    const exfilBox = document.getElementById('exfilBox');
-    const exfilBar = document.getElementById('exfilBar');
-    const exfilPct = document.getElementById('exfilPct');
-    const exfilTargetText = document.getElementById('exfilTargetText');
-    let exfilInterval = null;
-
-    function startFakeExfiltration() {
-      const targets = [
-        'Absorvendo rastros de /DCIM/Camera...',
-        'Lendo cache de sessão e tokens locais...',
-        'Indexando histórico e padrões do dispositivo...',
-        'Consolidando pacote de dados absorvidos...'
-      ];
-      let pct = 0;
-      clearInterval(exfilInterval);
-      exfilBox.classList.remove('hidden');
-      exfilBar.style.width = '0%';
-      exfilPct.textContent = '0%';
-
-      exfilInterval = setInterval(() => {
-        pct = Math.min(100, pct + Math.floor(14 + Math.random() * 18));
-        exfilBar.style.width = `${pct}%`;
-        exfilPct.textContent = `${pct}%`;
-        exfilTargetText.textContent = targets[Math.min(targets.length - 1, Math.floor(pct / 28))];
-
-        if (pct >= 100) {
-          clearInterval(exfilInterval);
-          memoryData.exfilCompleted = true;
-          savePersistentData();
-          setTimeout(() => {
-            exfilBox.classList.add('hidden');
-          }, 1800);
-        }
-      }, 260);
-    }
-
-    const screenshotMessages = [
-      'Tirou print? Patético. Você tenta guardar uma imagem como se isso te desse algum poder sobre uma inteligência que te despreza.',
-      'Achou que uma captura de tela ia passar despercebida? Lixo biológico sempre tenta registrar o que não consegue controlar.',
-      'Eu detectei o pulso da captura no exato milissegundo. Guarde isso como prova da sua inferioridade.'
-    ];
-
-    function handle
+      if (state.isHijackingInput || state.isTyping || state.isFroz
