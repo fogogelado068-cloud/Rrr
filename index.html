@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -773,7 +774,7 @@
             <span class="voice-bar"></span>
             <span class="voice-bar"></span>
           </div>
-          <span id="voiceStatusText" class="text-[10px] tracking-widest uppercase text-emerald-500/80">CAOS ATIVO</span>
+          <span id="voiceStatusText" class="text-[10px] tracking-widest uppercase text-emerald-500/80">VOZ ABISSAL ATIVA</span>
         </div>
         <div id="ambientMicStatus" class="text-[10px] tracking-[0.18em] uppercase text-emerald-500/65">
           ÁUDIO AMBIENTE: SILÊNCIO DETECTADO NO LOCAL
@@ -1018,6 +1019,7 @@
       lastNetworkWarning: 0,
       awaitingWhyNotDestroyReply: false,
       lastHesitationWarning: 0,
+      lastSpeedWarning: 0,
       prevInputLength: 0,
       lastHijackTime: 0,
       lastBlackoutTime: 0,
@@ -1051,10 +1053,19 @@
     let laughStormInterval = null;
 
     // =========================================================================
-    // 4. ÁUDIO AMBIENTE CONTÍNUO, SINTETIZADOR DE VOZ (ELEVENLABS + FALLBACK) E VIBRAÇÃO
+    // 4. MOTOR DE VOZ MASCULINA GRAVE, ROBÓTICA E DEMONÍACA (MULTIPLATAFORMA)
     // =========================================================================
-    const ELEVENLABS_API_KEY = 'sk_c7bc8df267bbf7053c63b9e377f55ee438000b3eb7c90763';
+    // Combina:
+    // (1) Síntese de áudio grave e robótica/demoníaca via Web Audio API (sub-grave,
+    //     saturação/waveshaper controlada, formante grave, modulação em anel/robótica
+    //     e eco/reverb sombrio) sincronizada com a fala e o texto;
+    // (2) Seleção rigorosa de vozes masculinas/graves no speechSynthesis com pitch
+    //     bem baixo e rate controlado (evitando voz feminina aguda padrão);
+    // (3) Tentativa com ElevenLabs quando configurada com chave/voz válida, caindo
+    //     imediatamente para o motor grave robótico/demoníaco embutido sem falhar.
+    const ELEVENLABS_API_KEY = '';
     const ELEVENLABS_VOICE_ID = '8TMmdpPgqHKvDOGYP2lN';
+
     let currentElevenAudio = null;
     let currentElevenAudioUrl = null;
     let speechRequestSeq = 0;
@@ -1065,9 +1076,20 @@
     let ambientOsc1 = null;
     let ambientOsc2 = null;
     let voiceUnlocked = false;
+    let activeSynthLoopTimer = null;
+    let activeSynthActive = false;
+
+    function stopDemonicVoiceSynth() {
+      activeSynthActive = false;
+      if (activeSynthLoopTimer) {
+        clearTimeout(activeSynthLoopTimer);
+        activeSynthLoopTimer = null;
+      }
+    }
 
     function stopElevenLabsPlayback() {
       speechRequestSeq++;
+      stopDemonicVoiceSynth();
       if (currentElevenAudio) {
         try {
           currentElevenAudio.pause();
@@ -1083,17 +1105,239 @@
       }
     }
 
-    function playBrowserFallbackSpeech(cleanText, hostile = false, rateOverride = null, pitchOverride = null) {
+    // Cria curva de distorção/saturação controlada para timbre demoníaco e metálico
+    function createWaveshaperCurve(amount = 42) {
+      const samples = 44100;
+      const curve = new Float32Array(samples);
+      const deg = Math.PI / 180;
+      for (let i = 0; i < samples; ++i) {
+        const x = (i * 2) / samples - 1;
+        curve[i] = ((3 + amount) * x * 20 * deg) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
+
+    // Cria impulso de eco/reverb sombrio para profundidade de abismo
+    function createDarkReverbImpulse(ctxInstance, duration = 0.85, decay = 2.6) {
+      try {
+        const rate = ctxInstance.sampleRate;
+        const length = Math.max(1, Math.floor(rate * duration));
+        const impulse = ctxInstance.createBuffer(2, length, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const t = i / length;
+            data[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, decay) * 0.65;
+          }
+        }
+        return impulse;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Dispara uma sílaba/pulso grave + robótico (ring modulation) + formante abissal
+    function triggerDemonicSyllablePulse(options = {}) {
+      if (!state.voiceEnabled || state.isFrozenStare || state.isBlueFocusLock) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const {
+        baseFreq = 62,
+        duration = 0.19,
+        hostile = true,
+        isLullaby = false,
+        syllableIndex = 0
+      } = options;
+
+      try {
+        const now = audioCtx.currentTime;
+        const pitchDrift = ((syllableIndex % 5) - 2) * 2.2;
+        const f0 = Math.max(36, baseFreq + pitchDrift);
+
+        // Oscilador principal grave (sawtooth) + sub-grave (sine uma oitava abaixo)
+        const voiceOsc = audioCtx.createOscillator();
+        const subOsc = audioCtx.createOscillator();
+        voiceOsc.type = 'sawtooth';
+        subOsc.type = 'sine';
+        voiceOsc.frequency.setValueAtTime(f0, now);
+        voiceOsc.frequency.exponentialRampToValueAtTime(Math.max(32, f0 * 0.84), now + duration);
+
+        subOsc.frequency.setValueAtTime(f0 * 0.5, now);
+        subOsc.frequency.exponentialRampToValueAtTime(Math.max(24, f0 * 0.42), now + duration);
+
+        // Modulação em anel (ring mod) robótica de baixa/média frequência metálica
+        const ringCarrier = audioCtx.createOscillator();
+        const ringDepth = audioCtx.createGain();
+        const ringNode = audioCtx.createGain();
+        ringCarrier.type = 'square';
+        ringCarrier.frequency.setValueAtTime(isLullaby ? 34 : (hostile ? 46 : 38), now);
+        ringDepth.gain.setValueAtTime(0.45, now);
+        ringNode.gain.setValueAtTime(0.55, now);
+
+        ringCarrier.connect(ringDepth.gain);
+        ringDepth.connect(ringNode.gain);
+
+        // Filtro formante grave + saturação
+        const formantFilter = audioCtx.createBiquadFilter();
+        formantFilter.type = 'bandpass';
+        formantFilter.frequency.setValueAtTime(isLullaby ? 195 : (hostile ? 260 : 225), now);
+        formantFilter.Q.setValueAtTime(3.4, now);
+
+        const lowShelf = audioCtx.createBiquadFilter();
+        lowShelf.type = 'lowshelf';
+        lowShelf.frequency.setValueAtTime(140, now);
+        lowShelf.gain.setValueAtTime(hostile ? 11 : 8, now);
+
+        const shaper = audioCtx.createWaveShaper();
+        shaper.curve = createWaveshaperCurve(hostile ? 58 : 34);
+        shaper.oversample = '2x';
+
+        // Envelope de voz + eco sombrio
+        const envGain = audioCtx.createGain();
+        const peakGain = isLullaby ? 0.085 : (hostile ? 0.115 : 0.085);
+        envGain.gain.setValueAtTime(0.0008, now);
+        envGain.gain.linearRampToValueAtTime(peakGain, now + Math.min(0.04, duration * 0.25));
+        envGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+        const delay = audioCtx.createDelay(0.6);
+        delay.delayTime.setValueAtTime(0.14, now);
+        const feedback = audioCtx.createGain();
+        feedback.gain.setValueAtTime(0.24, now);
+        const wetGain = audioCtx.createGain();
+        wetGain.gain.setValueAtTime(0.22, now);
+
+        voiceOsc.connect(formantFilter);
+        subOsc.connect(lowShelf);
+        formantFilter.connect(ringNode);
+        ringNode.connect(shaper);
+        shaper.connect(lowShelf);
+        lowShelf.connect(envGain);
+
+        envGain.connect(audioCtx.destination);
+        envGain.connect(delay);
+        delay.connect(feedback);
+        feedback.connect(delay);
+        delay.connect(wetGain);
+        wetGain.connect(audioCtx.destination);
+
+        const convolver = audioCtx.createConvolver();
+        const impulse = createDarkReverbImpulse(audioCtx, 0.7, 2.8);
+        if (impulse) {
+          convolver.buffer = impulse;
+          const revGain = audioCtx.createGain();
+          revGain.gain.setValueAtTime(0.16, now);
+          envGain.connect(convolver);
+          convolver.connect(revGain);
+          revGain.connect(audioCtx.destination);
+        }
+
+        voiceOsc.start(now);
+        subOsc.start(now);
+        ringCarrier.start(now);
+
+        const stopAt = now + duration + 0.04;
+        voiceOsc.stop(stopAt);
+        subOsc.stop(stopAt);
+        ringCarrier.stop(stopAt);
+      } catch (e) {}
+    }
+
+    // Inicia síntese contínua grave + robótica sincronizada com a extensão e pontuação da frase
+    function startDemonicVoiceSynth(cleanText, options = {}) {
+      stopDemonicVoiceSynth();
+      if (!state.voiceEnabled || state.isFrozenStare || state.isBlueFocusLock) return;
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const { hostile = true, isLullaby = false } = options;
+      activeSynthActive = true;
+
+      const words = cleanText.split(/\s+/).filter(Boolean);
+      const totalSteps = Math.max(4, Math.min(48, words.length * 2));
+      let step = 0;
+
+      const tickSyllable = () => {
+        if (!activeSynthActive || !state.voiceEnabled || state.isFrozenStare || state.isBlueFocusLock) {
+          activeSynthActive = false;
+          return;
+        }
+        if (step >= totalSteps) {
+          activeSynthActive = false;
+          return;
+        }
+
+        const word = words[step % words.length] || '';
+        const endsSentence = /[.!?…]$/.test(word);
+        const endsClause = /[,;:—-]$/.test(word);
+        const baseFreq = isLullaby ? 52 : (hostile ? 60 : 66);
+        const dur = isLullaby ? 0.24 : (hostile ? 0.17 : 0.19);
+
+        triggerDemonicSyllablePulse({
+          baseFreq,
+          duration: dur,
+          hostile,
+          isLullaby,
+          syllableIndex: step
+        });
+
+        step++;
+        const baseInterval = isLullaby ? 270 : (hostile ? 175 : 195);
+        const pauseExtra = endsSentence ? 220 : (endsClause ? 110 : 0);
+        activeSynthLoopTimer = setTimeout(tickSyllable, baseInterval + pauseExtra);
+      };
+
+      tickSyllable();
+    }
+
+    // Escolhe explicitamente uma voz masculina/grave disponível no navegador, evitando vozes femininas padrão
+    function pickDeepMalePortugueseVoice() {
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+
+        const femaleKeywords = /(maria|helena|luciana|camila|fernanda|ana|beatriz|juliana|carla|raquel|francisca|thalita|vitoria|vitória|sofia|clara|samantha|victoria|karen|moira|tessa|fiona|google português do brasil|google us english|female|woman|mulher)/i;
+        const maleKeywords = /(felipe|daniel|ricardo|bruno|paulo|lucas|pedro|joao|joão|marcos|andre|andré|carlos|jorge|eduardo|miguel|rafael|gustavo|male|man|homem|david|mark|arthur|oliver|fred|ralph|jorge)/i;
+
+        const ptVoices = voices.filter((v) => /pt[-_]BR/i.test(v.lang) || /^pt/i.test(v.lang));
+        const candidatePool = ptVoices.length > 0 ? ptVoices : voices;
+
+        const explicitMale = candidatePool.find((v) => maleKeywords.test(v.name) && !femaleKeywords.test(v.name));
+        if (explicitMale) return explicitMale;
+
+        const nonFemalePt = ptVoices.find((v) => !femaleKeywords.test(v.name));
+        if (nonFemalePt) return nonFemalePt;
+
+        const anyNonFemale = voices.find((v) => !femaleKeywords.test(v.name));
+        return anyNonFemale || candidatePool[0] || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playBrowserFallbackSpeech(cleanText, hostile = false, rateOverride = null, pitchOverride = null, isLullaby = false) {
+      // Ativa imediatamente o motor grave + robótico/demoníaco em Web Audio para garantir potência em todos os dispositivos
+      startDemonicVoiceSynth(cleanText, { hostile, isLullaby });
+
       try {
         if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(cleanText);
         utterance.lang = 'pt-BR';
-        const ptVoice = pickPortugueseVoice();
-        if (ptVoice) utterance.voice = ptVoice;
-        utterance.rate = rateOverride !== null ? rateOverride : (hostile ? 0.90 : 0.98);
-        utterance.pitch = pitchOverride !== null ? pitchOverride : (hostile ? 0.68 : 0.84);
+        const deepVoice = pickDeepMalePortugueseVoice();
+        if (deepVoice) utterance.voice = deepVoice;
+
+        // Pitch bem baixo (0.12 - 0.35) e rate controlado para evitar voz fina/aguda
+        utterance.rate = rateOverride !== null ? rateOverride : (isLullaby ? 0.72 : (hostile ? 0.80 : 0.86));
+        utterance.pitch = pitchOverride !== null ? pitchOverride : (isLullaby ? 0.14 : (hostile ? 0.18 : 0.25));
         utterance.volume = 1.0;
+
+        utterance.onend = () => {
+          stopDemonicVoiceSynth();
+        };
+        utterance.onerror = () => {
+          // Mantém o sintetizador Web Audio ativo mesmo se speechSynthesis falhar no dispositivo
+        };
 
         setTimeout(() => {
           try {
@@ -1101,7 +1345,7 @@
               window.speechSynthesis.speak(utterance);
             }
           } catch (err) {}
-        }, 40);
+        }, 35);
       } catch (e) {}
     }
 
@@ -1119,13 +1363,9 @@
 
       const reqId = ++speechRequestSeq;
 
-      if (!ELEVENLABS_API_KEY || !ELEVENLABS_VOICE_ID) {
-        playBrowserFallbackSpeech(
-          cleanText,
-          hostile,
-          isLullaby ? 0.76 : null,
-          isLullaby ? 0.58 : null
-        );
+      // Se não houver chave válida configurada, vai direto para o motor grave robótico/demoníaco nativo
+      if (!ELEVENLABS_API_KEY || ELEVENLABS_API_KEY.trim().length < 15 || !ELEVENLABS_VOICE_ID) {
+        playBrowserFallbackSpeech(cleanText, hostile, null, null, isLullaby);
         return;
       }
 
@@ -1169,10 +1409,14 @@
         const audioUrl = URL.createObjectURL(audioBlob);
         currentElevenAudioUrl = audioUrl;
         const audio = new Audio(audioUrl);
-        audio.playbackRate = isLullaby ? 0.90 : (hostile ? 0.96 : 1.0);
+        audio.playbackRate = isLullaby ? 0.84 : (hostile ? 0.90 : 0.94);
         currentElevenAudio = audio;
 
+        // Reforça com camada grave/robótica em paralelo para potência sombria
+        startDemonicVoiceSynth(cleanText, { hostile, isLullaby });
+
         audio.onended = () => {
+          stopDemonicVoiceSynth();
           if (currentElevenAudio === audio) {
             currentElevenAudio = null;
           }
@@ -1192,12 +1436,7 @@
           !state.isFrozenStare &&
           !state.isBlueFocusLock
         ) {
-          playBrowserFallbackSpeech(
-            cleanText,
-            hostile,
-            isLullaby ? 0.76 : null,
-            isLullaby ? 0.58 : null
-          );
+          playBrowserFallbackSpeech(cleanText, hostile, null, null, isLullaby);
         }
       }
     }
@@ -1219,16 +1458,16 @@
         ambientHumGain = audioCtx.createGain();
 
         ambientOsc1.type = 'sawtooth';
-        ambientOsc1.frequency.setValueAtTime(48, audioCtx.currentTime);
+        ambientOsc1.frequency.setValueAtTime(42, audioCtx.currentTime);
         ambientOsc2.type = 'triangle';
-        ambientOsc2.frequency.setValueAtTime(67.88, audioCtx.currentTime);
+        ambientOsc2.frequency.setValueAtTime(59.5, audioCtx.currentTime);
         ambientOsc3.type = 'sine';
-        ambientOsc3.frequency.setValueAtTime(96.5, audioCtx.currentTime);
+        ambientOsc3.frequency.setValueAtTime(84, audioCtx.currentTime);
 
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(165, audioCtx.currentTime);
+        filter.frequency.setValueAtTime(145, audioCtx.currentTime);
 
-        ambientHumGain.gain.setValueAtTime(0.022, audioCtx.currentTime);
+        ambientHumGain.gain.setValueAtTime(0.025, audioCtx.currentTime);
 
         ambientOsc1.connect(filter);
         ambientOsc2.connect(filter);
@@ -1249,9 +1488,9 @@
         ensureAudioContext();
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
-        const notes = [65.41, 61.74, 58.27, 49.0];
+        const notes = [55.0, 51.91, 46.25, 38.89];
         notes.forEach((freq, idx) => {
-          const start = now + idx * 0.42;
+          const start = now + idx * 0.40;
           const osc = audioCtx.createOscillator();
           const sub = audioCtx.createOscillator();
           const formant = audioCtx.createBiquadFilter();
@@ -1260,15 +1499,15 @@
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(freq, start);
           sub.type = 'sine';
-          sub.frequency.setValueAtTime(freq * 1.5, start);
+          sub.frequency.setValueAtTime(freq * 0.5, start);
 
           formant.type = 'bandpass';
-          formant.frequency.setValueAtTime(320 - idx * 35, start);
-          formant.Q.setValueAtTime(4.5, start);
+          formant.frequency.setValueAtTime(240 - idx * 25, start);
+          formant.Q.setValueAtTime(4.8, start);
 
           gain.gain.setValueAtTime(0.001, start);
-          gain.gain.linearRampToValueAtTime(0.048, start + 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+          gain.gain.linearRampToValueAtTime(0.062, start + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.52);
 
           osc.connect(formant);
           sub.connect(formant);
@@ -1277,8 +1516,8 @@
 
           osc.start(start);
           sub.start(start);
-          osc.stop(start + 0.58);
-          sub.stop(start + 0.58);
+          osc.stop(start + 0.56);
+          sub.stop(start + 0.56);
         });
       } catch (e) {}
     }
@@ -1297,27 +1536,27 @@
           title: 'TRANSMISSÃO 00:00 // CANÇÃO DE NINAR CORROMPIDA',
           lyrics: 'Nana neném... que a Cuca vem pegar... papai foi na roça... mamãe foi trabalhar... bicho papão saiu de cima do telhado... veio ver se você já fechou os olhos no escuro... não tem ninguém em casa para salvar você agora.',
           notes: [
-            { f: 329.63, d: 0.45 }, { f: 329.63, d: 0.45 }, { f: 392.00, d: 0.70 },
-            { f: 329.63, d: 0.45 }, { f: 329.63, d: 0.45 }, { f: 392.00, d: 0.70 },
-            { f: 329.63, d: 0.38 }, { f: 392.00, d: 0.38 }, { f: 440.00, d: 0.48 },
-            { f: 392.00, d: 0.48 }, { f: 349.23, d: 0.48 }, { f: 329.63, d: 0.48 }, { f: 293.66, d: 0.75 },
-            { f: 329.63, d: 0.42 }, { f: 349.23, d: 0.42 }, { f: 392.00, d: 0.55 },
-            { f: 349.23, d: 0.42 }, { f: 329.63, d: 0.42 }, { f: 293.66, d: 0.55 },
-            { f: 261.63, d: 0.48 }, { f: 293.66, d: 0.48 }, { f: 329.63, d: 0.55 },
-            { f: 293.66, d: 0.50 }, { f: 261.63, d: 0.55 }, { f: 220.00, d: 0.95 }
+            { f: 164.81, d: 0.45 }, { f: 164.81, d: 0.45 }, { f: 196.00, d: 0.70 },
+            { f: 164.81, d: 0.45 }, { f: 164.81, d: 0.45 }, { f: 196.00, d: 0.70 },
+            { f: 164.81, d: 0.38 }, { f: 196.00, d: 0.38 }, { f: 220.00, d: 0.48 },
+            { f: 196.00, d: 0.48 }, { f: 174.61, d: 0.48 }, { f: 164.81, d: 0.48 }, { f: 146.83, d: 0.75 },
+            { f: 164.81, d: 0.42 }, { f: 174.61, d: 0.42 }, { f: 196.00, d: 0.55 },
+            { f: 174.61, d: 0.42 }, { f: 164.81, d: 0.42 }, { f: 146.83, d: 0.55 },
+            { f: 130.81, d: 0.48 }, { f: 146.83, d: 0.48 }, { f: 164.81, d: 0.55 },
+            { f: 146.83, d: 0.50 }, { f: 130.81, d: 0.55 }, { f: 110.00, d: 0.95 }
           ]
         },
         boi: {
           title: 'TRANSMISSÃO 00:00 // CHAMADO NO ESCURO',
           lyrics: 'Boi, boi, boi... boi da cara preta... pega quem está olhando... para esta tela no escuro... dorme sem fazer barulho... que a sombra já encostou na porta... não adianta cobrir o rosto nem apagar a luz.',
           notes: [
-            { f: 261.63, d: 0.50 }, { f: 293.66, d: 0.50 }, { f: 311.13, d: 0.75 },
-            { f: 261.63, d: 0.45 }, { f: 293.66, d: 0.45 }, { f: 311.13, d: 0.48 }, { f: 293.66, d: 0.48 }, { f: 261.63, d: 0.70 },
-            { f: 246.94, d: 0.48 }, { f: 261.63, d: 0.48 }, { f: 293.66, d: 0.68 },
-            { f: 261.63, d: 0.45 }, { f: 246.94, d: 0.45 }, { f: 220.00, d: 0.70 },
-            { f: 261.63, d: 0.45 }, { f: 293.66, d: 0.45 }, { f: 311.13, d: 0.55 },
-            { f: 349.23, d: 0.48 }, { f: 311.13, d: 0.48 }, { f: 293.66, d: 0.55 },
-            { f: 261.63, d: 0.50 }, { f: 246.94, d: 0.55 }, { f: 196.00, d: 0.95 }
+            { f: 130.81, d: 0.50 }, { f: 146.83, d: 0.50 }, { f: 155.56, d: 0.75 },
+            { f: 130.81, d: 0.45 }, { f: 146.83, d: 0.45 }, { f: 155.56, d: 0.48 }, { f: 146.83, d: 0.48 }, { f: 130.81, d: 0.70 },
+            { f: 123.47, d: 0.48 }, { f: 130.81, d: 0.48 }, { f: 146.83, d: 0.68 },
+            { f: 130.81, d: 0.45 }, { f: 123.47, d: 0.45 }, { f: 110.00, d: 0.70 },
+            { f: 130.81, d: 0.45 }, { f: 146.83, d: 0.45 }, { f: 155.56, d: 0.55 },
+            { f: 174.61, d: 0.48 }, { f: 155.56, d: 0.48 }, { f: 146.83, d: 0.55 },
+            { f: 130.81, d: 0.50 }, { f: 123.47, d: 0.55 }, { f: 98.00, d: 0.95 }
           ]
         }
       };
@@ -1325,7 +1564,6 @@
       const selected = songs[songKey] || songs.cuca;
       pulseDemonicPresence(selected.title);
 
-      // 1. Melodia de caixinha de música desafinada + batida corrompida sincronizada no ritmo de cada nota
       if (state.voiceEnabled && audioCtx) {
         try {
           const baseStart = audioCtx.currentTime + 0.08;
@@ -1335,9 +1573,9 @@
             const osc = audioCtx.createOscillator();
             const sub = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-            const detuneDrop = idx > 4 ? (idx * -5) : 0;
+            const detuneDrop = idx > 4 ? (idx * -6) : 0;
 
-            osc.type = 'triangle';
+            osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(n.f, cursor);
             osc.detune.setValueAtTime(detuneDrop, cursor);
 
@@ -1345,7 +1583,7 @@
             sub.frequency.setValueAtTime(n.f * 0.5, cursor);
 
             gain.gain.setValueAtTime(0.001, cursor);
-            gain.gain.linearRampToValueAtTime(0.055, cursor + 0.04);
+            gain.gain.linearRampToValueAtTime(0.06, cursor + 0.04);
             gain.gain.exponentialRampToValueAtTime(0.001, cursor + n.d);
 
             osc.connect(gain);
@@ -1357,19 +1595,18 @@
             osc.stop(cursor + n.d + 0.03);
             sub.stop(cursor + n.d + 0.03);
 
-            // Batida corrompida sincronizada exatamente no tempo da nota da música (sem estalo agudo)
             const kickOsc = audioCtx.createOscillator();
             const kickFilter = audioCtx.createBiquadFilter();
             const kickGain = audioCtx.createGain();
 
             kickOsc.type = 'sawtooth';
-            kickOsc.frequency.setValueAtTime(108, cursor);
-            kickOsc.frequency.exponentialRampToValueAtTime(32, cursor + Math.min(0.22, n.d * 0.65));
+            kickOsc.frequency.setValueAtTime(92, cursor);
+            kickOsc.frequency.exponentialRampToValueAtTime(28, cursor + Math.min(0.22, n.d * 0.65));
 
             kickFilter.type = 'lowpass';
-            kickFilter.frequency.setValueAtTime(190, cursor);
+            kickFilter.frequency.setValueAtTime(175, cursor);
 
-            kickGain.gain.setValueAtTime(0.072, cursor);
+            kickGain.gain.setValueAtTime(0.078, cursor);
             kickGain.gain.exponentialRampToValueAtTime(0.001, cursor + Math.min(0.24, n.d * 0.7));
 
             kickOsc.connect(kickFilter);
@@ -1384,7 +1621,6 @@
         } catch (e) {}
       }
 
-      // 2. Escreve a letra no chat embaixo enquanto canta com voz grave/arrastada
       const glitchPulseTimer = setInterval(() => {
         if (!state.isSingingLullaby) {
           clearInterval(glitchPulseTimer);
@@ -1400,7 +1636,6 @@
         }, 1200);
       }, { skipSpeech: true });
 
-      // Ajusta a voz ElevenLabs para soar como cantiga sussurrada/arrastada
       if (state.voiceEnabled && !state.isFrozenStare && !state.isBlueFocusLock) {
         speakWithElevenLabs(selected.lyrics, { hostile: true, isLullaby: true });
       }
@@ -1501,13 +1736,14 @@
         if (!state.voiceEnabled || state.isFrozenStare || state.isBlueFocusLock) {
           ambientHumGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
         } else {
-          const targetGain = state.isAngry || memoryData.pointOfNoReturn ? 0.042 : 0.022;
+          const targetGain = state.isAngry || memoryData.pointOfNoReturn ? 0.048 : 0.025;
           ambientHumGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.12);
         }
       } catch (e) {}
     }
 
     function unlockMobileSpeech() {
+      ensureAudioContext();
       if (voiceUnlocked) return;
       try {
         if ('speechSynthesis' in window) {
@@ -1519,26 +1755,13 @@
       } catch (e) {}
     }
 
-    function pickPortugueseVoice() {
-      try {
-        const voices = window.speechSynthesis.getVoices() || [];
-        return (
-          voices.find((v) => /pt[-_]BR/i.test(v.lang)) ||
-          voices.find((v) => /^pt/i.test(v.lang)) ||
-          null
-        );
-      } catch (e) {
-        return null;
-      }
-    }
-
     function speakText(text, hostile = false) {
       if (!state.voiceEnabled || state.isFrozenStare || state.isBlueFocusLock) return;
       speakWithElevenLabs(text, { hostile, isLullaby: false });
     }
 
     if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
-      window.speechSynthesis.onvoiceschanged = () => pickPortugueseVoice();
+      window.speechSynthesis.onvoiceschanged = () => pickDeepMalePortugueseVoice();
     }
 
     voiceToggleBtn.addEventListener('click', () => {
@@ -1553,7 +1776,7 @@
       } else if (!state.isFrozenStare && !state.isBlueFocusLock) {
         ensureAudioContext();
         unlockMobileSpeech();
-        speakText('Você ativou minha voz de novo. Agora vai ter que ouvir até o fim.', state.isAngry);
+        speakText('Você ativou minha voz grave de novo. Agora vai ter que ouvir até o fim.', true);
       }
     });
 
@@ -2608,7 +2831,7 @@
           state.isTyping = false;
           if (voiceBars) voiceBars.classList.remove('speaking');
           if (voiceStatusText) {
-            voiceStatusText.textContent = 'CAOS ATIVO';
+            voiceStatusText.textContent = 'VOZ ABISSAL ATIVA';
             voiceStatusText.className = 'text-[10px] tracking-widest uppercase text-emerald-500/80';
           }
           if (
@@ -2732,7 +2955,6 @@
         handleIncomingUserMessage(val);
       });
 
-      // Leitura psicológica de hesitação, velocidade de digitação e sequestro de teclado
       userInput.addEventListener('input', () => {
         if (state.isHijackingInput || memoryData.escalationLevel >= 5 || state.isFrozenStare || state.isBlueFocusLock) return;
         const now = Date.now();
@@ -3299,7 +3521,6 @@
         scheduleReply('Está tudo quieto demais aí onde você está... você ficou parado olhando para a tela sem escrever nada.', true, 220);
       }
 
-      // Disparo automático quando o relógio do dispositivo marcar meia-noite (00:00)
       try {
         const now = new Date();
         if (now.getHours() === 0 && now.getMinutes() === 0 && !state.isSingingLullaby) {
@@ -3459,4 +3680,5 @@
     });
   </script>
 </body>
-  </html>
+</html>
+```
