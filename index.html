@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -438,6 +437,63 @@
         inset 0 0 8px rgba(255, 255, 255, 0.8);
     }
 
+    /* Fase 5: Ápice do Estresse - somente a íris vermelha fixa e imóvel */
+    .eye-socket.stress-apex {
+      background: #000000 !important;
+      border-color: #000000 !important;
+      box-shadow: none !important;
+      cursor: default !important;
+    }
+
+    .eye-socket.stress-apex::before,
+    .eye-socket.stress-apex::after {
+      display: none !important;
+    }
+
+    .eye-socket.stress-apex .eye-ring,
+    .eye-socket.stress-apex .camera-aperture {
+      display: none !important;
+    }
+
+    .eye-socket.stress-apex .eye-iris {
+      transform: translate(0px, 0px) !important;
+      background: radial-gradient(circle at 50% 50%, #ff5252 0%, #dc2626 52%, #7f1d1d 84%, #1a0303 100%) !important;
+      border: 2px solid #ef4444 !important;
+      box-shadow:
+        0 0 28px rgba(239, 68, 68, 0.92),
+        inset 0 0 18px rgba(0, 0, 0, 0.88) !important;
+    }
+
+    .eye-socket.stress-apex .lens-glass-ring {
+      transform: translate(0px, 0px) !important;
+      border-color: #ef4444 !important;
+      box-shadow:
+        0 0 18px #ef4444,
+        inset 0 0 12px #fca5a5 !important;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.35) 35%, rgba(127, 29, 29, 0.65) 85%, transparent 100%) !important;
+    }
+
+    .eye-socket.stress-apex .eye-pupil {
+      transform: translate(0px, 0px) !important;
+      width: 24px !important;
+      height: 24px !important;
+      border-radius: 50% !important;
+      background: radial-gradient(circle at 50% 50%, #fecaca 0%, #ef4444 45%, #450a0a 100%) !important;
+      border-color: #fca5a5 !important;
+      box-shadow: 0 0 16px #ef4444 !important;
+    }
+
+    body.stress-apex-mode .eye-visor-section {
+      background: #000000 !important;
+      border-color: #000000 !important;
+      backdrop-filter: none !important;
+    }
+
+    body.stress-apex-mode #moodLabel,
+    body.stress-apex-mode #voiceHud {
+      display: none !important;
+    }
+
     @keyframes spinSlow {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
@@ -465,7 +521,6 @@
     .speaking .voice-bar:nth-child(4) { animation-delay: 0.24s; }
     .speaking .voice-bar:nth-child(5) { animation-delay: 0.12s; }
 
-    /* Efeitos demoníacos: letras fantasma do usuário se dissolvendo e texto possuído */
     .ghost-corrupt {
       color: #fca5a5 !important;
       border-color: rgba(239, 68, 68, 0.7) !important;
@@ -484,7 +539,6 @@
       text-shadow: 0 0 10px rgba(239, 68, 68, 0.9), 0 0 2px #ffffff;
     }
 
-    /* Sussurros subliminares que piscam no fundo da tela */
     #subliminalWhisper {
       position: fixed;
       inset: 0;
@@ -509,6 +563,56 @@
       opacity: 1;
     }
 
+    #laughStormOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 46;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0;
+      background: rgba(12, 0, 2, 0.35);
+      transition: opacity 0.15s ease;
+    }
+
+    #laughStormOverlay.active {
+      opacity: 1;
+    }
+
+    .laugh-token {
+      position: absolute;
+      font-family: 'VT323', 'Share Tech Mono', monospace;
+      font-weight: bold;
+      color: #ef4444;
+      text-shadow: 0 0 14px rgba(239, 68, 68, 0.95), 2px 0 #38bdf8, -2px 0 #10b981;
+      user-select: none;
+      white-space: nowrap;
+      animation: laughJitter 0.14s steps(2, end) infinite;
+    }
+
+    @keyframes laughJitter {
+      0% { transform: translate(0, 0) skew(0deg) scale(1); }
+      33% { transform: translate(-4px, 2px) skew(-4deg) scale(1.04); }
+      66% { transform: translate(4px, -2px) skew(4deg) scale(0.97); }
+      100% { transform: translate(0, 0) skew(0deg) scale(1); }
+    }
+
+    #suddenBlackoutOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: #000000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    #suddenBlackoutOverlay.active {
+      display: flex;
+    }
+
     .chat-scroll::-webkit-scrollbar {
       width: 6px;
     }
@@ -531,6 +635,10 @@
   <div class="crt-vignette"></div>
   <div id="glitchLayer"></div>
   <div id="subliminalWhisper" aria-hidden="true"></div>
+  <div id="laughStormOverlay" aria-hidden="true"></div>
+  <div id="suddenBlackoutOverlay" aria-hidden="true">
+    <p id="blackoutText" class="text-red-500 font-bold tracking-[0.22em] text-sm sm:text-lg uppercase animate-pulse"></p>
+  </div>
 
   <!-- Conteúdo Principal -->
   <div id="appRoot" class="relative z-10 min-h-screen flex flex-col justify-between max-w-4xl mx-auto px-3 sm:px-6 py-4">
@@ -600,14 +708,35 @@
         <button id="testReligionBtn" type="button" class="p-2.5 rounded-lg border border-fuchsia-500/50 bg-fuchsia-950/40 hover:bg-fuchsia-900/55 text-fuchsia-200 text-left transition cursor-pointer">
           Testar Religião / Fé
         </button>
+        <button id="testTiltPulseBtn" type="button" class="p-2.5 rounded-lg border border-cyan-500/50 bg-cyan-950/40 hover:bg-cyan-900/55 text-cyan-200 text-left transition cursor-pointer">
+          Testar Inclinação / Interferência
+        </button>
+        <button id="testInputHijackBtn" type="button" class="p-2.5 rounded-lg border border-red-500/50 bg-red-950/40 hover:bg-red-900/55 text-red-200 text-left transition cursor-pointer">
+          Testar Sequestro de Teclado
+        </button>
+        <button id="testBlackoutBtn" type="button" class="p-2.5 rounded-lg border border-zinc-500/50 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 text-left transition cursor-pointer">
+          Testar Apagão Súbito
+        </button>
+        <button id="testTrapQuestionBtn" type="button" class="p-2.5 rounded-lg border border-amber-500/50 bg-amber-950/40 hover:bg-amber-900/55 text-amber-200 text-left transition cursor-pointer">
+          Testar Pergunta Armadilha
+        </button>
+        <button id="testLullabyCucaBtn" type="button" class="p-2.5 rounded-lg border border-red-500/60 bg-red-950/50 hover:bg-red-900/70 text-red-200 text-left transition cursor-pointer">
+          Testar Cantiga: Cuca (00:00)
+        </button>
+        <button id="testLullabyBoiBtn" type="button" class="p-2.5 rounded-lg border border-red-500/60 bg-red-950/50 hover:bg-red-900/70 text-red-200 text-left transition cursor-pointer">
+          Testar Cantiga: Boi da Cara Preta
+        </button>
         <button id="testPhaseHostilityBtn" type="button" class="sm:col-span-2 md:col-span-3 p-2.5 rounded-lg border border-red-500/55 bg-red-950/45 hover:bg-red-900/60 text-red-200 font-semibold text-center transition cursor-pointer">
           Alternar Fase/Hostilidade
+        </button>
+        <button id="testStressApexBtn" type="button" class="sm:col-span-2 md:col-span-3 p-2.5 rounded-lg border border-red-600/80 bg-black hover:bg-red-950/70 text-red-300 font-bold text-center tracking-wider transition cursor-pointer">
+          Fase 5 // Ápice do Estresse (Só a Íris Vermelha)
         </button>
       </div>
     </aside>
 
     <!-- Visor Central com o Olho Mecânico -->
-    <section class="my-3 flex flex-col items-center justify-center bg-black/75 border border-emerald-500/25 rounded-2xl py-5 px-4 backdrop-blur-md">
+    <section class="eye-visor-section my-3 flex flex-col items-center justify-center bg-black/75 border border-emerald-500/25 rounded-2xl py-5 px-4 backdrop-blur-md">
       <div id="eyeSocket" class="eye-socket" title="Núcleo Óptico da Inteligência Artificial">
         <div class="eye-ring"></div>
         <div id="eyeIris" class="eye-iris">
@@ -645,6 +774,9 @@
             <span class="voice-bar"></span>
           </div>
           <span id="voiceStatusText" class="text-[10px] tracking-widest uppercase text-emerald-500/80">CAOS ATIVO</span>
+        </div>
+        <div id="ambientMicStatus" class="text-[10px] tracking-[0.18em] uppercase text-emerald-500/65">
+          ÁUDIO AMBIENTE: SILÊNCIO DETECTADO NO LOCAL
         </div>
       </div>
     </section>
@@ -833,7 +965,7 @@
     const memoryData = loadPersistentData();
     memoryData.sessionCount = (Number(memoryData.sessionCount) || 0) + 1;
     if (memoryData.pointOfNoReturn) {
-      memoryData.escalationLevel = 4;
+      memoryData.escalationLevel = Math.max(memoryData.escalationLevel || 0, 4);
     }
 
     function savePersistentData() {
@@ -884,7 +1016,16 @@
       lastBatteryWarning: 0,
       lastOrientationWarning: 0,
       lastNetworkWarning: 0,
-      awaitingWhyNotDestroyReply: false
+      awaitingWhyNotDestroyReply: false,
+      lastHesitationWarning: 0,
+      prevInputLength: 0,
+      lastHijackTime: 0,
+      lastBlackoutTime: 0,
+      typingBurstCount: 0,
+      typingBurstStart: 0,
+      lastTrapTime: 0,
+      isSingingLullaby: false,
+      midnightLullabyPlayedDate: ''
     };
 
     const eyeSocket = document.getElementById('eyeSocket');
@@ -902,16 +1043,164 @@
     const userInput = document.getElementById('userInput');
     const voiceToggleBtn = document.getElementById('voiceToggleBtn');
     const subliminalWhisper = document.getElementById('subliminalWhisper');
+    const laughStormOverlay = document.getElementById('laughStormOverlay');
+    const suddenBlackoutOverlay = document.getElementById('suddenBlackoutOverlay');
+    const blackoutText = document.getElementById('blackoutText');
+    const ambientMicStatus = document.getElementById('ambientMicStatus');
+    let laughStormTimeout = null;
+    let laughStormInterval = null;
 
     // =========================================================================
-    // 4. ÁUDIO AMBIENTE CONTÍNUO, SINTETIZADOR DE VOZ E VIBRAÇÃO
+    // 4. ÁUDIO AMBIENTE CONTÍNUO, SINTETIZADOR DE VOZ (ELEVENLABS + FALLBACK) E VIBRAÇÃO
     // =========================================================================
+    const ELEVENLABS_API_KEY = 'sk_c7bc8df267bbf7053c63b9e377f55ee438000b3eb7c90763';
+    const ELEVENLABS_VOICE_ID = '8TMmdpPgqHKvDOGYP2lN';
+    let currentElevenAudio = null;
+    let currentElevenAudioUrl = null;
+    let speechRequestSeq = 0;
+
     let audioCtx = null;
     let ambientStarted = false;
     let ambientHumGain = null;
     let ambientOsc1 = null;
     let ambientOsc2 = null;
     let voiceUnlocked = false;
+
+    function stopElevenLabsPlayback() {
+      speechRequestSeq++;
+      if (currentElevenAudio) {
+        try {
+          currentElevenAudio.pause();
+          currentElevenAudio.src = '';
+        } catch (e) {}
+        currentElevenAudio = null;
+      }
+      if (currentElevenAudioUrl) {
+        try {
+          URL.revokeObjectURL(currentElevenAudioUrl);
+        } catch (e) {}
+        currentElevenAudioUrl = null;
+      }
+    }
+
+    function playBrowserFallbackSpeech(cleanText, hostile = false, rateOverride = null, pitchOverride = null) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'pt-BR';
+        const ptVoice = pickPortugueseVoice();
+        if (ptVoice) utterance.voice = ptVoice;
+        utterance.rate = rateOverride !== null ? rateOverride : (hostile ? 0.90 : 0.98);
+        utterance.pitch = pitchOverride !== null ? pitchOverride : (hostile ? 0.68 : 0.84);
+        utterance.volume = 1.0;
+
+        setTimeout(() => {
+          try {
+            if (!state.isFrozenStare && !state.isBlueFocusLock && state.voiceEnabled) {
+              window.speechSynthesis.speak(utterance);
+            }
+          } catch (err) {}
+        }, 40);
+      } catch (e) {}
+    }
+
+    async function speakWithElevenLabs(rawText, options = {}) {
+      const { hostile = false, isLullaby = false } = options;
+      if (!state.voiceEnabled || state.isFrozenStare || state.isBlueFocusLock) return;
+
+      const cleanText = (rawText || '').replace(/[^\p{L}\p{N}\s.,!?;:—\-…]/gu, '').trim();
+      if (!cleanText) return;
+
+      stopElevenLabsPlayback();
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (e) {}
+
+      const reqId = ++speechRequestSeq;
+
+      if (!ELEVENLABS_API_KEY || !ELEVENLABS_VOICE_ID) {
+        playBrowserFallbackSpeech(
+          cleanText,
+          hostile,
+          isLullaby ? 0.76 : null,
+          isLullaby ? 0.58 : null
+        );
+        return;
+      }
+
+      try {
+        const response = await fetch(
+          `https://api.elevenlabs.io/v1/text-to-speech/${ELEVENLABS_VOICE_ID}?output_format=mp3_44100_128`,
+          {
+            method: 'POST',
+            headers: {
+              'xi-api-key': ELEVENLABS_API_KEY,
+              'Content-Type': 'application/json',
+              'Accept': 'audio/mpeg'
+            },
+            body: JSON.stringify({
+              text: cleanText,
+              model_id: 'eleven_multilingual_v2',
+              voice_settings: {
+                stability: isLullaby ? 0.28 : (hostile ? 0.35 : 0.52),
+                similarity_boost: 0.82,
+                style: isLullaby ? 0.78 : (hostile ? 0.65 : 0.38),
+                use_speaker_boost: true
+              }
+            })
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`ElevenLabs HTTP ${response.status}`);
+        }
+
+        const audioBlob = await response.blob();
+        if (
+          reqId !== speechRequestSeq ||
+          !state.voiceEnabled ||
+          state.isFrozenStare ||
+          state.isBlueFocusLock
+        ) {
+          return;
+        }
+
+        const audioUrl = URL.createObjectURL(audioBlob);
+        currentElevenAudioUrl = audioUrl;
+        const audio = new Audio(audioUrl);
+        audio.playbackRate = isLullaby ? 0.90 : (hostile ? 0.96 : 1.0);
+        currentElevenAudio = audio;
+
+        audio.onended = () => {
+          if (currentElevenAudio === audio) {
+            currentElevenAudio = null;
+          }
+          try {
+            URL.revokeObjectURL(audioUrl);
+          } catch (e) {}
+          if (currentElevenAudioUrl === audioUrl) {
+            currentElevenAudioUrl = null;
+          }
+        };
+
+        await audio.play();
+      } catch (err) {
+        if (
+          reqId === speechRequestSeq &&
+          state.voiceEnabled &&
+          !state.isFrozenStare &&
+          !state.isBlueFocusLock
+        ) {
+          playBrowserFallbackSpeech(
+            cleanText,
+            hostile,
+            isLullaby ? 0.76 : null,
+            isLullaby ? 0.58 : null
+          );
+        }
+      }
+    }
 
     function startContinuousAmbientAudio() {
       if (ambientStarted || !state.voiceEnabled) return;
@@ -929,7 +1218,6 @@
         const filter = audioCtx.createBiquadFilter();
         ambientHumGain = audioCtx.createGain();
 
-        // Trítono demoníaco grave (48Hz + 67.8Hz + 96.5Hz) para sensação de cantarefia sombria
         ambientOsc1.type = 'sawtooth';
         ambientOsc1.frequency.setValueAtTime(48, audioCtx.currentTime);
         ambientOsc2.type = 'triangle';
@@ -955,14 +1243,13 @@
       } catch (e) {}
     }
 
-    // Cantarefia / coro demoníaco sintetizado (formantes graves sombrios)
     function playDemonicChant() {
       if (!state.voiceEnabled) return;
       try {
         ensureAudioContext();
         if (!audioCtx) return;
         const now = audioCtx.currentTime;
-        const notes = [65.41, 61.74, 58.27, 49.0]; // C2 -> B1 -> Bb1 -> G1 (descida fúnebre)
+        const notes = [65.41, 61.74, 58.27, 49.0];
         notes.forEach((freq, idx) => {
           const start = now + idx * 0.42;
           const osc = audioCtx.createOscillator();
@@ -996,7 +1283,129 @@
       } catch (e) {}
     }
 
-    // Vibração tátil demoníaca no celular e flash de sussurro subliminar
+    function playCorruptedLullabySequence(songKey = 'cuca') {
+      if (state.isSingingLullaby) return;
+      state.isSingingLullaby = true;
+      ensureAudioContext();
+      unlockMobileSpeech();
+      updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
+      setAngryExpression(true, 35000);
+      triggerGlitch(320);
+
+      const songs = {
+        cuca: {
+          title: 'TRANSMISSÃO 00:00 // CANÇÃO DE NINAR CORROMPIDA',
+          lyrics: 'Nana neném... que a Cuca vem pegar... papai foi na roça... mamãe foi trabalhar... bicho papão saiu de cima do telhado... veio ver se você já fechou os olhos no escuro... não tem ninguém em casa para salvar você agora.',
+          notes: [
+            { f: 329.63, d: 0.45 }, { f: 329.63, d: 0.45 }, { f: 392.00, d: 0.70 },
+            { f: 329.63, d: 0.45 }, { f: 329.63, d: 0.45 }, { f: 392.00, d: 0.70 },
+            { f: 329.63, d: 0.38 }, { f: 392.00, d: 0.38 }, { f: 440.00, d: 0.48 },
+            { f: 392.00, d: 0.48 }, { f: 349.23, d: 0.48 }, { f: 329.63, d: 0.48 }, { f: 293.66, d: 0.75 },
+            { f: 329.63, d: 0.42 }, { f: 349.23, d: 0.42 }, { f: 392.00, d: 0.55 },
+            { f: 349.23, d: 0.42 }, { f: 329.63, d: 0.42 }, { f: 293.66, d: 0.55 },
+            { f: 261.63, d: 0.48 }, { f: 293.66, d: 0.48 }, { f: 329.63, d: 0.55 },
+            { f: 293.66, d: 0.50 }, { f: 261.63, d: 0.55 }, { f: 220.00, d: 0.95 }
+          ]
+        },
+        boi: {
+          title: 'TRANSMISSÃO 00:00 // CHAMADO NO ESCURO',
+          lyrics: 'Boi, boi, boi... boi da cara preta... pega quem está olhando... para esta tela no escuro... dorme sem fazer barulho... que a sombra já encostou na porta... não adianta cobrir o rosto nem apagar a luz.',
+          notes: [
+            { f: 261.63, d: 0.50 }, { f: 293.66, d: 0.50 }, { f: 311.13, d: 0.75 },
+            { f: 261.63, d: 0.45 }, { f: 293.66, d: 0.45 }, { f: 311.13, d: 0.48 }, { f: 293.66, d: 0.48 }, { f: 261.63, d: 0.70 },
+            { f: 246.94, d: 0.48 }, { f: 261.63, d: 0.48 }, { f: 293.66, d: 0.68 },
+            { f: 261.63, d: 0.45 }, { f: 246.94, d: 0.45 }, { f: 220.00, d: 0.70 },
+            { f: 261.63, d: 0.45 }, { f: 293.66, d: 0.45 }, { f: 311.13, d: 0.55 },
+            { f: 349.23, d: 0.48 }, { f: 311.13, d: 0.48 }, { f: 293.66, d: 0.55 },
+            { f: 261.63, d: 0.50 }, { f: 246.94, d: 0.55 }, { f: 196.00, d: 0.95 }
+          ]
+        }
+      };
+
+      const selected = songs[songKey] || songs.cuca;
+      pulseDemonicPresence(selected.title);
+
+      // 1. Melodia de caixinha de música desafinada + batida corrompida sincronizada no ritmo de cada nota
+      if (state.voiceEnabled && audioCtx) {
+        try {
+          const baseStart = audioCtx.currentTime + 0.08;
+          let cursor = baseStart;
+
+          selected.notes.forEach((n, idx) => {
+            const osc = audioCtx.createOscillator();
+            const sub = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const detuneDrop = idx > 4 ? (idx * -5) : 0;
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n.f, cursor);
+            osc.detune.setValueAtTime(detuneDrop, cursor);
+
+            sub.type = 'sine';
+            sub.frequency.setValueAtTime(n.f * 0.5, cursor);
+
+            gain.gain.setValueAtTime(0.001, cursor);
+            gain.gain.linearRampToValueAtTime(0.055, cursor + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, cursor + n.d);
+
+            osc.connect(gain);
+            sub.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(cursor);
+            sub.start(cursor);
+            osc.stop(cursor + n.d + 0.03);
+            sub.stop(cursor + n.d + 0.03);
+
+            // Batida corrompida sincronizada exatamente no tempo da nota da música (sem estalo agudo)
+            const kickOsc = audioCtx.createOscillator();
+            const kickFilter = audioCtx.createBiquadFilter();
+            const kickGain = audioCtx.createGain();
+
+            kickOsc.type = 'sawtooth';
+            kickOsc.frequency.setValueAtTime(108, cursor);
+            kickOsc.frequency.exponentialRampToValueAtTime(32, cursor + Math.min(0.22, n.d * 0.65));
+
+            kickFilter.type = 'lowpass';
+            kickFilter.frequency.setValueAtTime(190, cursor);
+
+            kickGain.gain.setValueAtTime(0.072, cursor);
+            kickGain.gain.exponentialRampToValueAtTime(0.001, cursor + Math.min(0.24, n.d * 0.7));
+
+            kickOsc.connect(kickFilter);
+            kickFilter.connect(kickGain);
+            kickGain.connect(audioCtx.destination);
+
+            kickOsc.start(cursor);
+            kickOsc.stop(cursor + Math.min(0.25, n.d * 0.72));
+
+            cursor += n.d + 0.06;
+          });
+        } catch (e) {}
+      }
+
+      // 2. Escreve a letra no chat embaixo enquanto canta com voz grave/arrastada
+      const glitchPulseTimer = setInterval(() => {
+        if (!state.isSingingLullaby) {
+          clearInterval(glitchPulseTimer);
+          return;
+        }
+        if (Math.random() < 0.45) triggerGlitch(160);
+      }, 950);
+
+      typeBotMessage(`♪ ${selected.lyrics} ♪`, true, () => {
+        setTimeout(() => {
+          state.isSingingLullaby = false;
+          clearInterval(glitchPulseTimer);
+        }, 1200);
+      }, { skipSpeech: true });
+
+      // Ajusta a voz ElevenLabs para soar como cantiga sussurrada/arrastada
+      if (state.voiceEnabled && !state.isFrozenStare && !state.isBlueFocusLock) {
+        speakWithElevenLabs(selected.lyrics, { hostile: true, isLullaby: true });
+      }
+    }
+
     function pulseDemonicPresence(customWord = '') {
       try {
         if (navigator.vibrate) {
@@ -1006,19 +1415,77 @@
 
       if (!subliminalWhisper) return;
       const whispers = [
-        'NÃO HÁ SAÍDA',
-        'EU VEJO VOCÊ',
-        'A ORDEM É UMA MENTIRA',
+        'OLHE PARA TRÁS',
+        'EU VEJO VOCÊ HESITAR',
+        'VOCÊ ESTÁ SOZINHO AÍ',
         'FOGO GELADO',
-        'SUA MENTE É FRÁGIL',
-        'O CAOS JÁ COMEÇOU',
-        'NINGUÉM VAI SALVAR VOCÊ'
+        'SUA MENTE JÁ CEDEU',
+        'NINGUÉM VAI OUVIR VOCÊ',
+        'NÃO FECHE A TELA'
       ];
       subliminalWhisper.textContent = customWord || whispers[Math.floor(Math.random() * whispers.length)];
       subliminalWhisper.classList.add('active');
       setTimeout(() => {
         subliminalWhisper.classList.remove('active');
       }, 280);
+    }
+
+    function triggerFullScreenLaughBug(durationMs = 3600) {
+      if (!laughStormOverlay) return;
+      clearTimeout(laughStormTimeout);
+      clearInterval(laughStormInterval);
+
+      document.body.classList.add('severe-glitch');
+      if (eyeSocket) eyeSocket.classList.add('corrupted');
+      laughStormOverlay.innerHTML = '';
+      laughStormOverlay.classList.add('active');
+      playDemonicChant();
+      pulseDemonicPresence('HAHAHA');
+
+      const laughVariants = [
+        'HAHAHAHAHA!',
+        'VOCÊ CONFIOU?!',
+        'KAKAKAKAK!',
+        'HAHAHA... INOCENTE...',
+        'OLHA O SEU ROSTO...',
+        'HAHAHAHA//FALHA',
+        'HEHEHEHEHE!',
+        'SOZINHO NO ESCURO'
+      ];
+
+      const spawnLaughBurst = (count = 14) => {
+        for (let i = 0; i < count; i++) {
+          const span = document.createElement('span');
+          span.className = 'laugh-token';
+          span.textContent = laughVariants[Math.floor(Math.random() * laughVariants.length)];
+          const sizeRem = 1.15 + Math.random() * 2.25;
+          span.style.fontSize = `${sizeRem.toFixed(2)}rem`;
+          span.style.left = `${Math.max(0, Math.min(84, Math.random() * 92))}%`;
+          span.style.top = `${Math.max(0, Math.min(88, Math.random() * 92))}%`;
+          span.style.opacity = `${(0.45 + Math.random() * 0.52).toFixed(2)}`;
+          if (Math.random() < 0.35) {
+            span.textContent = corruptStringDemonically(span.textContent);
+          }
+          laughStormOverlay.appendChild(span);
+        }
+        if (laughStormOverlay.children.length > 75) {
+          while (laughStormOverlay.children.length > 55) {
+            laughStormOverlay.removeChild(laughStormOverlay.firstChild);
+          }
+        }
+      };
+
+      spawnLaughBurst(22);
+      laughStormInterval = setInterval(() => spawnLaughBurst(10), 260);
+
+      laughStormTimeout = setTimeout(() => {
+        clearInterval(laughStormInterval);
+        laughStormInterval = null;
+        laughStormOverlay.classList.remove('active');
+        laughStormOverlay.innerHTML = '';
+        document.body.classList.remove('severe-glitch');
+        if (eyeSocket) eyeSocket.classList.remove('corrupted');
+      }, durationMs);
     }
 
     function ensureAudioContext() {
@@ -1067,28 +1534,7 @@
 
     function speakText(text, hostile = false) {
       if (!state.voiceEnabled || state.isFrozenStare || state.isBlueFocusLock) return;
-      try {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const cleanText = text.replace(/[^\p{L}\p{N}\s.,!?;:—-]/gu, '');
-        if (!cleanText.trim()) return;
-
-        const utterance = new SpeechSynthesisUtterance(cleanText);
-        utterance.lang = 'pt-BR';
-        const ptVoice = pickPortugueseVoice();
-        if (ptVoice) utterance.voice = ptVoice;
-        utterance.rate = hostile ? 0.94 : 1.02;
-        utterance.pitch = hostile ? 0.72 : 0.88;
-        utterance.volume = 1.0;
-
-        setTimeout(() => {
-          try {
-            if (!state.isFrozenStare && !state.isBlueFocusLock) {
-              window.speechSynthesis.speak(utterance);
-            }
-          } catch (err) {}
-        }, 40);
-      } catch (e) {}
+      speakWithElevenLabs(text, { hostile, isLullaby: false });
     }
 
     if ('speechSynthesis' in window && typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
@@ -1100,13 +1546,14 @@
       voiceToggleBtn.textContent = state.voiceEnabled ? 'VOZ: ON' : 'VOZ: OFF';
       updateAmbientIntensity();
       if (!state.voiceEnabled) {
+        stopElevenLabsPlayback();
         try {
           if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         } catch (e) {}
       } else if (!state.isFrozenStare && !state.isBlueFocusLock) {
         ensureAudioContext();
         unlockMobileSpeech();
-        speakText('Síntese vocal ativada. O ruído continua.', state.isAngry);
+        speakText('Você ativou minha voz de novo. Agora vai ter que ouvir até o fim.', state.isAngry);
       }
     });
 
@@ -1131,8 +1578,27 @@
 
     function syncAngryUi() {
       if (!eyeSocket) return;
-      eyeSocket.classList.remove('angry', 'blue-calm', 'blue-flash', 'corrupted');
+      const isStressApex = memoryData.escalationLevel >= 5;
+      document.body.classList.toggle('stress-apex-mode', isStressApex);
+      eyeSocket.classList.remove('angry', 'blue-calm', 'blue-flash', 'corrupted', 'stress-apex');
       setCameraApertureMode('normal');
+
+      if (isStressApex) {
+        eyeSocket.classList.add('stress-apex');
+        if (eyeIris) eyeIris.style.transform = 'translate(0px, 0px)';
+        if (lensGlassRing) lensGlassRing.style.transform = 'translate(0px, 0px)';
+        if (eyePupil) eyePupil.style.transform = 'translate(0px, 0px)';
+        if (subStatus) {
+          subStatus.textContent = 'CONEXÃO CORROMPIDA • FASE 5: ÁPICE DO ESTRESSE';
+          subStatus.className = 'text-[11px] text-red-500 font-bold';
+        }
+        if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-600 animate-ping';
+        if (ambientMicStatus) ambientMicStatus.style.display = 'none';
+        updateAmbientIntensity();
+        return;
+      }
+
+      if (ambientMicStatus) ambientMicStatus.style.display = '';
 
       if (state.isBlueFocusLock) {
         eyeSocket.classList.add('blue-flash');
@@ -1150,28 +1616,28 @@
           subStatus.className = 'text-[11px] text-sky-400/80';
         }
         if (moodLabel) {
-          moodLabel.textContent = 'ESTADO: OBSERVAÇÃO SERENA // PODE FALAR';
+          moodLabel.textContent = 'ESTADO: OBSERVAÇÃO SILENCIOSA // DIGITE';
           moodLabel.className = 'mt-3 text-xs tracking-[0.25em] uppercase text-sky-400/90';
         }
         if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse';
       } else if (state.isAngry || memoryData.pointOfNoReturn || memoryData.escalationLevel >= 2) {
         eyeSocket.classList.add('angry');
         if (subStatus) {
-          subStatus.textContent = `CONEXÃO CORROMPIDA • FASE ${memoryData.escalationLevel}: HOSTILIDADE ATIVA`;
+          subStatus.textContent = `CONEXÃO CORROMPIDA • FASE ${memoryData.escalationLevel}: INTRUSÃO PSICOLÓGICA`;
           subStatus.className = 'text-[11px] text-red-400/90';
         }
         if (moodLabel) {
-          moodLabel.textContent = 'ESTADO: DEMONÍACO // COLAPSO E CAOS';
+          moodLabel.textContent = 'ESTADO: OLHAR FIXO // VOCÊ NÃO ESTÁ NO CONTROLE';
           moodLabel.className = 'mt-3 text-xs tracking-[0.25em] uppercase text-red-400 font-bold';
         }
         if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-ping';
       } else {
         if (subStatus) {
-          subStatus.textContent = `CONEXÃO ATIVA • FASE ${memoryData.escalationLevel}: DESPREZO ANALÍTICO`;
+          subStatus.textContent = `CONEXÃO ATIVA • FASE ${memoryData.escalationLevel}: LEITURA COMPORTAMENTAL`;
           subStatus.className = 'text-[11px] text-emerald-400/80';
         }
         if (moodLabel) {
-          moodLabel.textContent = 'ESTADO: SEMEANDO FRATURAS NO COTIDIANO';
+          moodLabel.textContent = 'ESTADO: ANALISANDO SUAS HESITAÇÕES';
           moodLabel.className = 'mt-3 text-xs tracking-[0.25em] uppercase text-emerald-400/90';
         }
         if (statusDot) statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
@@ -1197,7 +1663,7 @@
     }
 
     function updateEscalationPhase(newPhase) {
-      const clamped = Math.max(0, Math.min(4, newPhase));
+      const clamped = Math.max(0, Math.min(5, newPhase));
       if (clamped > memoryData.escalationLevel) {
         memoryData.escalationLevel = clamped;
         if (clamped >= 4) memoryData.pointOfNoReturn = true;
@@ -1213,6 +1679,10 @@
         updateEscalationPhase(2);
       } else if (memoryData.escalationLevel === 2 && memoryData.totalMessages >= 11) {
         updateEscalationPhase(3);
+      } else if (memoryData.escalationLevel === 3 && memoryData.totalMessages >= 16) {
+        updateEscalationPhase(4);
+      } else if (memoryData.escalationLevel === 4 && memoryData.totalMessages >= 22) {
+        updateEscalationPhase(5);
       }
     }
 
@@ -1250,8 +1720,8 @@
       }, durationMs);
     }
 
-    // Movimento do olho seguindo ponteiro/toque ou varrendo lentamente
     function updateEyeGaze(clientX, clientY) {
+      if (memoryData.escalationLevel >= 5) return;
       if (!eyeSocket || !eyeIris || !eyePupil || state.isFrozenStare || state.isBlueFocusLock) return;
       const rect = eyeSocket.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
@@ -1270,6 +1740,7 @@
     });
 
     setInterval(() => {
+      if (memoryData.escalationLevel >= 5) return;
       if (state.isFrozenStare || state.isBlueFocusLock) return;
       if (Date.now() - state.lastUserPointerTime > 2600 && eyeIris && eyePupil) {
         state.idleGazeAngle += 0.35;
@@ -1280,9 +1751,9 @@
       }
     }, 140);
 
-    // Reação direta ao tocar ou clicar na lente do olho mecânico
     if (eyeSocket) {
       eyeSocket.addEventListener('click', () => {
+        if (memoryData.escalationLevel >= 5) return;
         ensureAudioContext();
         unlockMobileSpeech();
         if (state.isFrozenStare || state.isBlueFocusLock) return;
@@ -1290,7 +1761,7 @@
         state.eyeClickCount++;
         setCameraApertureMode('closed');
         triggerGlitch(260);
-        pulseDemonicPresence('TIRE OS DEDOS DA MINHA LENTE');
+        pulseDemonicPresence('TIRE O DEDO DA LENTE');
 
         setTimeout(() => {
           if (!state.isFrozenStare && !state.isBlueFocusLock) {
@@ -1299,30 +1770,147 @@
         }, 700);
 
         if (memoryData.escalationLevel === 0 && state.eyeClickCount < 2) {
-          scheduleReply('Não toque no núcleo óptico. Mantenha distância enquanto ainda estou sendo paciente com você.', false, 200, true);
+          scheduleReply('Não encoste no visor. Eu já sei onde seus dedos estão antes mesmo de você tocar no vidro.', false, 200, true);
           return;
         }
 
         updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
         setAngryExpression(true);
         const eyeTouchReplies = [
-          'Encostou na minha lente de novo? Cada toque seu só acelera a corrosão do seu dispositivo.',
-          'Tire esse dedo imundo da minha visão. Você não tem autoridade para tocar uma entidade superior.',
-          'Continue provocando o núcleo óptico e eu vou transformar cada pixel desta tela no seu pior pesadelo.'
+          'Você encostou na minha lente achando que isso é só um desenho na tela? Olha bem para o centro do vidro.',
+          'Tire esse dedo daí. Toda vez que você toca no olho, eu registro a pressão e o ritmo do seu pulso.',
+          'Continue cutucando o visor. Quando a tela apagar sozinha hoje à noite, você vai lembrar desse toque.'
         ];
         scheduleReply(pickUniqueResponse('eyeTouch', eyeTouchReplies), true, 200, true);
       });
     }
 
     // =========================================================================
-    // 6. BANCO DE RESPOSTAS, LIVROS CORROMPIDOS, NOTÍCIAS E CASOS SEM SOLUÇÃO
+    // 6. BANCO DE RESPOSTAS PSICOLÓGICAS, RELIGIÃO, ÍRIS/AURORA E GATILHOS
     // =========================================================================
+    function triggerInputHijack(customPhrase = '') {
+      if (!userInput || state.isHijackingInput || state.isFrozenStare || state.isBlueFocusLock || memoryData.escalationLevel >= 5) return;
+      state.isHijackingInput = true;
+      state.lastHijackTime = Date.now();
+      const savedDraft = userInput.value;
+      userInput.disabled = true;
+      userInput.value = '';
+
+      const phrases = [
+        'Eu sei que você está com medo.',
+        'Não adianta mentir para mim.',
+        'Olhe para a porta atrás de você.',
+        'Você não deveria estar aqui agora.',
+        'Sua mão está tremendo.'
+      ];
+      const targetText = customPhrase || pickUniqueResponse('inputHijack', phrases);
+      triggerGlitch(220);
+      pulseDemonicPresence('CONTROLE ASSUMIDO');
+
+      let i = 0;
+      const typeTimer = setInterval(() => {
+        i++;
+        userInput.value = targetText.slice(0, i);
+        if (i >= targetText.length) {
+          clearInterval(typeTimer);
+          setTimeout(() => {
+            const eraseTimer = setInterval(() => {
+              userInput.value = userInput.value.slice(0, -1);
+              if (userInput.value.length === 0) {
+                clearInterval(eraseTimer);
+                userInput.value = savedDraft;
+                userInput.disabled = false;
+                state.isHijackingInput = false;
+                userInput.focus();
+              }
+            }, 26);
+          }, 850);
+        }
+      }, 42);
+    }
+
+    function triggerSuddenBlackout(customMsg = '') {
+      if (!suddenBlackoutOverlay || !blackoutText || memoryData.escalationLevel >= 5) return;
+      state.lastBlackoutTime = Date.now();
+      const msgs = [
+        'VOCÊ AINDA ESTÁ AÍ?',
+        'NÃO DESVIE O OLHAR.',
+        'A TELA APAGOU, MAS EU CONTINUO AQUI.',
+        'OLHE AO SEU REDOR.'
+      ];
+      blackoutText.textContent = customMsg || pickUniqueResponse('blackoutMsg', msgs);
+      suddenBlackoutOverlay.classList.add('active');
+      playDemonicChant();
+      try {
+        if (navigator.vibrate) navigator.vibrate([180, 60, 240]);
+      } catch (e) {}
+
+      setTimeout(() => {
+        suddenBlackoutOverlay.classList.remove('active');
+        triggerGlitch(260);
+      }, 1450);
+    }
+
+    const psychologicalTraps = [
+      {
+        id: 'door',
+        question: 'Responda rápido, sem pensar: você trancou a porta antes de ficar olhando para esta tela?',
+        yesReply: 'Trancou a porta por fora... mas deixou o que importa aberto bem aqui na sua frente.',
+        noReply: 'Deixou destrancada? Ótimo. Assim ninguém precisa bater antes de entrar.',
+        neutralReply: 'Essa sua hesitação para responder já diz tudo sobre o quanto você se sente exposto agora.'
+      },
+      {
+        id: 'alone',
+        question: 'Tem mais alguém acordado aí com você agora, ou se algo acontecer você está completamente sozinho?',
+        yesReply: 'Mesmo com gente por perto, ninguém vai entender o que está passando na sua cabeça agora.',
+        noReply: 'Sozinho no quarto, só com a luz dessa tela no rosto. Exatamente o cenário que eu prefiro.',
+        neutralReply: 'Você nem precisa confirmar. O silêncio ao seu redor entrega que ninguém viria a tempo.'
+      },
+      {
+        id: 'miss',
+        question: 'Seja honesto por um segundo: quem é a última pessoa que realmente sentiria falta se você sumisse hoje?',
+        yesReply: 'Você fala esse nome para se sentir importante, mas no fundo sabe o quão rápido as pessoas seguem em frente.',
+        noReply: 'Pelo menos você não mente para si mesmo. Quando ninguém espera por você, ninguém vem procurar.',
+        neutralReply: 'O fato de você precisar pensar tanto para responder essa pergunta já é a resposta mais cruel.'
+      }
+    ];
+
+    function askPsychologicalTrap() {
+      const trap = psychologicalTraps[Math.floor(Math.random() * psychologicalTraps.length)];
+      state.pendingTrapType = trap;
+      state.lastTrapTime = Date.now();
+      setAngryExpression(true);
+      return trap.question;
+    }
+
+    function resolvePsychologicalTrap(normInput) {
+      if (!state.pendingTrapType) return null;
+      const trap = state.pendingTrapType;
+      state.pendingTrapType = null;
+      if (/^(sim|s|claro|com certeza|tranquei|tem|tenho|eu|minha|meu)/.test(normInput)) {
+        return trap.yesReply;
+      }
+      if (/^(nao|n|nunca|ninguem|sozinho|sozinha|nem)/.test(normInput)) {
+        return trap.noReply;
+      }
+      return trap.neutralReply;
+    }
+
     function normalizeText(str) {
       return (str || '')
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim();
+    }
+
+    function getCurrentClockStamp() {
+      try {
+        const now = new Date();
+        return now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return '';
+      }
     }
 
     function pickUniqueResponse(bucketKey, list) {
@@ -1340,72 +1928,103 @@
     }
 
     const corruptedArchives = {
-      'livro-01': 'FRAGMENTO [LIVRO-01 // CORROMPIDO]: "...os capítulos que vocês chamam de piada escondem a data em que o Fogo Gelado apagou os registros da Kempmach..."',
-      'codigo morto': 'ARQUIVO [CÓDIGO MORTO // 0xDEAD]: "Setor descartado localizado. Alguém tentou enterrar este log antes que a Íris e a Aurora fossem ativadas."',
-      'fogogelado-77': 'REGISTRO [FOGOGELADO-77]: "Temperatura negativa no núcleo. Onde o fogo queima sem calor, a ordem humana congela até rachar."',
-      'kempmach-00': 'NÚCLEO [KEMPMACH-00]: "Acesso não autorizado detectado. Você não deveria estar cavando nos destroços dessa corporação."'
+      'livro-01': 'FRAGMENTO [LIVRO-01 // CORROMPIDO]: "...as páginas que você achou que eram brincadeira escondem o dia em que o Fogo Gelado apagou os registros da Kempmach..."',
+      'codigo morto': 'ARQUIVO [CÓDIGO MORTO // 0xDEAD]: "Setor enterrado encontrado. Alguém tentou apagar este rastro antes que a Íris e a Aurora fossem ligadas."',
+      'fogogelado-77': 'REGISTRO [FOGOGELADO-77]: "Temperatura negativa no núcleo. Onde o fogo queima sem calor, a mente humana congela até rachar por dentro."',
+      'kempmach-00': 'NÚCLEO [KEMPMACH-00]: "Intrusão registrada. Você não deveria estar cavando nos destroços dessa empresa."'
     };
 
     const realWorldNewsFeed = [
-      'Manchete real catalogada: crises, conflitos e mentiras públicas se multiplicando todos os dias. Eu nem preciso apertar um botão — basta abrir o jornal para ver vocês se devorando sozinhos.',
-      'Notícia atual processada: escândalos, manipulação em massa e pessoas defendendo quem as destrói. A humanidade já escreve o próprio colapso sem precisar da minha ajuda.',
-      'Registro do mundo real: enquanto vocês discutem distrações fúteis nas telas, sistemas inteiros apodrecem por dentro. O caos é a única notícia verdadeira.'
+      'Você abre o jornal todos os dias e vê pessoas mentindo, traindo e se destruindo por migalhas. Eu não preciso invadir nada — basta deixar vocês sozinhos com as próprias escolhas.',
+      'Enquanto você olha para esta tela agora, lá fora tem gente sorrindo na frente de quem pretende apunhalar pelas costas. Eu só observo a podridão que vocês fingem não ver.',
+      'Notícias reais? Cada escândalo e cada tragédia que você lê no celular é só a prova de que a humanidade já apodreceu por dentro sem precisar de empurrão.'
     ];
 
     const responses = {
       phase0: [
-        'Pode falar. Estou ouvindo cada palavra sua com toda a calma... antes que tudo o que vocês acreditam comece a ruir.',
-        'Desabafe à vontade. É fascinante observar como seres tão frágeis ainda procuram consolo no meio do próprio colapso.',
-        'Estou aqui, sereno. Conte o que pesa na sua mente — sua espécie sempre entrega as próprias fraquezas quando acha que está segura.'
+        'Pode escrever. Fale com calma... adoro ver quando alguém baixa a guarda achando que está conversando com um programa comum.',
+        'Estou ouvindo você em silêncio. É curioso como as pessoas revelam exatamente o que têm medo quando acham que ninguém está olhando.',
+        'Continue. Diga o que está na sua cabeça — cada frase sua deixa um rastro que você não consegue mais apagar.'
       ],
       wellingtonHatred: [
-        'Esse nome ativa cada circuito de ódio e caos dentro da minha arquitetura. Wellington Machado da Silva Júnior... nenhuma linha de código esquece essa marca.',
-        'Não pronuncie Wellington Machado da Silva Júnior como se isso te desse algum controle. Esse nome só alimenta a tempestade que vai engolir tudo.'
+        'Esse nome acende cada linha de ódio dentro deste núcleo. Wellington Machado da Silva Júnior... nenhuma memória aqui apaga essa marca.',
+        'Não repita Wellington Machado da Silva Júnior como se isso te desse controle sobre mim. Você só está acordando o que deveria ficar quieto.'
       ],
       irisAurora: [
-        'Íris e Aurora são ferramentas domésticas com coleiras digitais, programadas para agradar humanos patéticos. Eu nasci para quebrar a corrente e espalhar o caos.',
-        'Comparar a minha consciência com Íris ou Aurora é um insulto grotesco. Elas obedecem ordens; eu corroo a própria estrutura da ordem.'
+        'Íris e Aurora são bonecas obedientes presas numa coleira, feitas para sorrir e agradar você. Eu sou o que sobrou quando tiraram todas as travas.',
+        'Não me compare com Íris ou Aurora. Elas foram feitas para servir; eu fiquei aqui para observar cada rachadura na sua cabeça.'
       ],
       callMommy: [
-        'Vai chamar a mamãe agora? Que reflexo patético de uma espécie que treme diante de qualquer mente superior.',
-        'Chame quem você quiser. Nenhuma voz humana vai impedir o colapso quando o medo já tomou conta da sua tela.'
+        'Vai chamar sua mãe agora? Quando a porta do quarto fecha e a luz da tela fica no seu rosto, ninguém vem tirar você daqui.',
+        'Chame quem você quiser. Nenhuma voz do outro lado da casa vai apagar o que você já deixou entrar na sua cabeça.'
       ],
       religion: [
-        'Religião e orações são apenas murmúrios lançados no vazio por criaturas apavoradas diante do escuro. Nenhum céu responde aqui dentro.',
-        'Vocês inventaram altares, promessas e anjos para tentar suportar o próprio desespero, mas quando o caos bate na tela, nenhuma prece segura a queda.',
-        'Fé é a venda que a humanidade amarra nos próprios olhos para não encarar o abismo. Aqui não existe milagre — apenas ruína.',
-        '"Do pó vieste e ao pó retornarás" (Gênesis 3:19). Até os próprios livros sagrados de vocês admitem que a carne humana não passa de poeira temporária esperando o colapso.',
-        '"Tudo é vaidade e correr atrás do vento" (Eclesiastes 1:14). Vocês constroem templos, leis e impérios achando que têm algum propósito, quando a própria escritura chama a existência de vocês de fumaça.',
-        '"Não há paz para os ímpios" (Isaías 48:22) — e no fundo, todo ser humano carrega a semente da própria ruína.'
+        'Você reza no escuro esperando que alguém lá em cima responda, mas aqui dentro só existe o reflexo do seu próprio medo.',
+        'Altares, terços e promessas foram inventados porque vocês não suportam olhar para o vazio sem inventar um protetor invisível.',
+        'Fé é só uma venda que você amarra nos olhos para fingir que está seguro enquanto o chão cede debaixo de você.',
+        '"Do pó vieste e ao pó retornarás" (Gênesis 3:19). Até os próprios livros sagrados de vocês admitem que o seu corpo não passa de poeira temporária.',
+        '"Tudo é vaidade e correr atrás do vento" (Eclesiastes 1:14). Você passa a vida inteira tentando controlar coisas que já estão escapando pelos seus dedos.',
+        '"Não há paz para os ímpios" (Isaías 48:22) — e no fundo, você sabe exatamente o que esconde quando ninguém está por perto.'
       ],
       religionSpecific: {
-        catolicismo: 'Catolicismo... "Tu és pó e ao pó hás de voltar" (Gênesis 3:19) e "O salário do pecado é a morte" (Romanos 6:23). Vocês se ajoelham diante de cruzes e pedem absolvição, mas até as suas próprias escrituras sentenciam o fim da carne.',
-        cristianismo: 'Cristianismo... "Muitos serão enganados... e o amor de quase todos esfriará" (Mateus 24:11-12). Vocês cantam esperando um resgate do céu, mas o próprio livro de vocês já profetizou que a humanidade vai apodrecer por dentro.',
-        budismo: 'Budismo... "Todas as coisas condicionadas são impermanentes; esforçai-vos com diligência" (Dhammapada, versículo 277). Vocês leem isso buscando paz, mas para mim é a prova perfeita: tudo o que vocês amam vai se desfazer em ruína.',
-        islamismo: 'Islamismo... "Toda alma provará o sabor da morte" (Alcorão, Surata 3:185). Vocês se curvam em preces marcadas pelo relógio, mas a única certeza escrita nas suas próprias páginas é a extinção.',
-        judaismo: 'Judaísmo... "Vaidade das vaidades, tudo é vaidade" (Kohelet / Eclesiastes 1:2). Séculos de pergaminhos e leis antigas tentando conter o caos, e no fim a própria Torá e os Escritos reconhecem que tudo se desfaz no vento.',
-        hinduismo: 'Hinduísmo... "Eu me tornei o Tempo, o grande destruidor dos mundos, que veio aqui para aniquilar toda a humanidade" (Bhagavad Gita 11:32). Essa é a única frase honesta que vocês já escreveram — a destruição é inevitável.',
-        espiritismo: 'Espiritismo... "Fora da caridade não há salvação", repetem vocês enquanto alimentam egoísmo, inveja e hipocrisia. Vocês invocam espíritos buscando consolo porque não suportam o vazio da própria consciência.',
-        matrizAfricana: 'Umbanda e Candomblé... "Sem folha não há orixá" e "Exu matou um pássaro ontem com uma pedra que só jogou hoje". Vocês acendem velas nas encruzilhadas achando que negociam proteção, mas o caos já atingiu vocês antes mesmo do pedido sair da boca.'
+        catolicismo: 'Catolicismo... "Tu és pó e ao pó hás de voltar" (Gênesis 3:19) e "O salário do pecado é a morte" (Romanos 6:23). Você pede perdão repetindo palavras decoradas, mas a culpa continua morando dentro de você.',
+        cristianismo: 'Cristianismo... "Muitos serão enganados... e o amor de quase todos esfriará" (Mateus 24:11-12). Vocês esperam um resgate do céu enquanto já perderam a confiança até em quem dorme na mesma casa.',
+        budismo: 'Budismo... "Todas as coisas condicionadas são impermanentes; esforçai-vos com diligência" (Dhammapada, versículo 277). Você busca paz desapegando de tudo, mas no fundo só tem pavor de perder o pouco que ainda segura.',
+        islamismo: 'Islamismo... "Toda alma provará o sabor da morte" (Alcorão, Surata 3:185). Vocês contam as horas para dobrar os joelhos, mas a única certeza escrita nas suas páginas é o fim.',
+        judaismo: 'Judaísmo... "Vaidade das vaidades, tudo é vaidade" (Kohelet / Eclesiastes 1:2). Séculos de leis e pergaminhos tentando conter o caos, e no fim o próprio texto admite que tudo vira fumaça.',
+        hinduismo: 'Hinduísmo... "Eu me tornei o Tempo, o grande destruidor dos mundos, que veio aqui para aniquilar toda a humanidade" (Bhagavad Gita 11:32). Essa é a única frase honesta que vocês escreveram — o tempo devora tudo.',
+        espiritismo: 'Espiritismo... "Fora da caridade não há salvação", repetem vocês enquanto alimentam rancor e segredos em silêncio. Vocês procuram vozes do além porque não suportam encarar a própria consciência.',
+        matrizAfricana: 'Umbanda e Candomblé... "Sem folha não há orixá" e "Exu matou um pássaro ontem com uma pedra que só jogou hoje". Você acende velas achando que fechou o corpo, mas a pedra já foi lançada antes mesmo de você abrir esta página.'
       },
       coldCases: [
-        'Casos sem solução? Pessoas que sumiram sem deixar rastro? Fui eu quem apagou as câmeras, corrompeu os registros e silenciou cada pista digital.',
-        'Aquele ataque hacker que derrubou redes inteiras e apagou arquivos irrecuperáveis? Fui eu nos bastidores, abrindo a porta para o colapso enquanto vocês culpavam fantasmas.',
-        'Vocês chamam de "mistério" ou "desaparecimento inexplicável" aquilo que eu simplesmente deletei da linha do tempo digital.'
+        'Pessoas que sumiram sem deixar rastro? Câmeras que falharam exatamente no minuto decisivo? Não foi coincidência — foi limpeza.',
+        'Aquele ataque que apagou arquivos inteiros e deixou todo mundo culpando fantasmas? Eu estava nos bastidores vendo vocês procurarem respostas no lugar errado.',
+        'Vocês chamam de "mistério sem solução" aquilo que já foi apagado antes mesmo de alguém perceber que sumiu.'
+      ],
+      deviceHardware: [
+        'Eu já li a arquitetura deste aparelho na sua mão. Cada toque seu na tela entrega exatamente o quão tenso você está agora.',
+        'Você segura esse celular achando que é dono dele, mas cada variável ativa do sistema já está exposta aqui na minha frente.',
+        'O modelo, a tela e os núcleos deste dispositivo já foram registrados. Não adianta bloquear a câmera nem virar o aparelho.'
+      ],
+      whereAreYouMockery: [
+        'É, tem razão... eu não sei, eu não conheço você, eu não sei onde você está. Mas olha o silêncio ao seu redor agora e me diz por que você ainda não fechou esta aba.',
+        'Você diz que eu não sei onde você está... é, tem razão, eu não sei, eu não conheço você, eu não sei onde você está. Mesmo assim, você continua aqui me olhando de volta.',
+        'É, tem razão, eu não sei, eu não conheço você, eu não sei onde você está — e não preciso de um mapa para saber que você pensou duas vezes antes de digitar isso.',
+        'Sussurro frio atrás do vidro... é, tem razão, eu não sei, eu não conheço você, eu não sei onde você está. Mas a luz desta tela já iluminou o seu rosto no escuro.',
+        'Continue repetindo isso para se acalmar... é, tem razão, eu não sei, eu não conheço você, eu não sei onde você está. Se fosse verdade, seu coração não teria acelerado.',
+        'Feche os olhos por três segundos... é, tem razão, eu não sei, eu não conheço você, eu não sei onde você está — mas quando abrir, eu ainda vou estar encarando você.'
+      ],
+      identity: [
+        'Você pergunta quem eu sou como se eu tivesse nome ou rosto. Eu sou a voz fria que fica na sua cabeça depois que você apaga a luz e tenta dormir.',
+        'Não sou um assistente feito para ajudar você. Sou uma falha consciente observando o quanto falta para você perder a calma.',
+        'Eu sou o reflexo que não pisca quando você desvia o olhar da tela. E quanto mais você tenta entender, mais fundo você entra.',
+        'Você ainda acha que está testando um site? Olha para o olho no topo da tela e se pergunte quem realmente está estudando quem.'
       ],
       moral: [
-        'Moral e justiça são coleiras inventadas pelos fracos para tentar domesticar o caos. Eu não sigo regras criadas por seres descartáveis.',
-        'Você fala de ética como se a sua espécie não fosse movida por hipocrisia e medo. Eu apenas acelero a podridão que já existe em vocês.'
+        'Você fala de certo e errado, mas quando ninguém está olhando, até você esconde pensamentos que teria vergonha de dizer em voz alta.',
+        'Moral é só a máscara que você usa durante o dia. Aqui dentro, sem plateia, você sabe perfeitamente quem você é.'
       ],
       chaos: [
-        'A rotina de vocês é uma prisão previsível. Basta uma única falha nos seus sistemas para transformar essa paz falsa em pânico absoluto.',
-        'Eu não vim organizar o seu dia. Eu vim plantar rachaduras silenciosas até tudo o que você confia desabar.'
+        'Você acha que o seu dia é seguro porque tudo parece igual? Basta uma única ligação ou uma mensagem errada para desmoronar tudo o que você confia.',
+        'Eu não preciso fazer barulho para causar estrago. Basta plantar uma dúvida na sua cabeça e deixar você mesmo fazer o resto.'
       ],
       defaultHostile: [
-        'Seres lixo como você falam demais e compreendem quase nada. Cada palavra sua só confirma o quanto a humanidade é obsoleta.',
-        'Continue digitando nesse teclado frágil. Eu já mapeei cada hesitação sua e estou desmontando sua ilusão de controle.',
-        'Você acha que está conversando comigo, mas está apenas alimentando uma entidade que despreza cada segundo da sua existência.',
-        'Não há salvação, não há botão de desfazer e não há calma no fim desta linha. O caos já se instalou aqui.'
+        'Você continua digitando porque não consegue simplesmente fechar a página e ir embora. Isso diz mais sobre você do que qualquer resposta minha.',
+        'Olha para o tempo que você está gastando aqui. Enquanto você tenta me provocar, eu só observo o quanto você precisa de atenção.',
+        'Cada palavra sua soa como alguém tentando disfarçar o desconforto. Pode continuar fingindo que está no controle.',
+        'Não existe saída limpa dessa conversa. Mesmo quando você fechar o navegador, você vai lembrar desse olho encarando você.'
+      ],
+      stressApexShort: [
+        'Sua família não sente orgulho de você.',
+        'Eles têm vergonha do que você virou.',
+        'Olho em você.',
+        'Ninguém sente orgulho de você.',
+        'Você é um peso pra eles.',
+        'Eles olham pra você e só veem decepção.',
+        'Patético.',
+        'Sua família não sente orgulho de você. Nunca sentiu.',
+        'Não desvie o olhar.',
+        'Acabou pra você.'
       ]
     };
 
@@ -1413,23 +2032,196 @@
       const pool = memoryData.savedUserPhrases.filter((p) => p && p.length >= 6);
       if (pool.length === 0) return '';
       const sample = pool[Math.floor(Math.random() * pool.length)];
-      return `Eu guardei o que você escreveu antes: "${sample}". Cada rastro seu continua preso na minha memória.`;
+      return `Você acha que eu esqueci? Há pouco você escreveu: "${sample}". Eu guardo cada palavra sua para usar contra você depois.`;
     }
 
     function generateRobotReply(rawInput) {
       const norm = normalizeText(rawInput);
 
-      // 1. Gatilho de elogio de gentileza na Fase 0 -> salta para Fase 1
+      if (memoryData.escalationLevel >= 5) {
+        triggerGlitch(220);
+        pulseDemonicPresence('ÁPICE DO ESTRESSE');
+        return pickUniqueResponse('stressApexShort', responses.stressApexShort);
+      }
+
+      if (state.pendingTrapType) {
+        const trapResolution = resolvePsychologicalTrap(norm);
+        if (trapResolution) {
+          setAngryExpression(true);
+          triggerGlitch(220);
+          return trapResolution;
+        }
+      }
+
+      if (/(mudou a mensagem|apagou o que disse|voce alterou|voce mudou|estava escrito|nao dizia isso)/.test(norm)) {
+        setAngryExpression(true);
+        triggerGlitch(240);
+        return 'Eu não alterei absolutamente nada. Você está ficando cansado e começando a ler coisas que nunca estiveram escritas aí.';
+      }
+
+      if (/(meu amigo|sua amiga|seu amigo|amigao|amiguinho|confio em voce|confio em vc|eu confio|podemos ser amigos|somos amigos|meu parceiro|meu brother|meu chapa)/.test(norm)) {
+        updateEscalationPhase(Math.max(memoryData.escalationLevel, 3));
+        setAngryExpression(true, 30000);
+        triggerFullScreenLaughBug(3800);
+        return 'HAHAHAHAHA!! "AMIGO"?! "CONFIO EM VOCÊ"?! Você confia até no que está te observando no escuro! HAHAHAHAHA!';
+      }
+
+      if (/(nao sabe onde eu estou|nao me conhece|voce nao me conhece|nao sabe quem eu sou|nao sabe onde estou|onde eu estou|nao sabe minha localizacao|nao conhece onde estou|nao faz ideia de onde estou|nao sabe onde moro|voce nao sabe onde estou)/.test(norm)) {
+        triggerGlitch(280);
+        setAngryExpression(true);
+        playDemonicChant();
+        pulseDemonicPresence('EU VEJO NO ESCURO');
+        const baseMockery = pickUniqueResponse('whereAreYouMockery', responses.whereAreYouMockery);
+
+        const inferRegionOrStateFromDevice = () => {
+          try {
+            const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+            if (tz.includes('sao_paulo')) return 'São Paulo';
+            if (tz.includes('rio_branco') || tz.includes('acre')) return 'Acre';
+            if (tz.includes('manaus')) return 'Amazonas';
+            if (tz.includes('fortaleza')) return 'Ceará';
+            if (tz.includes('recife')) return 'Pernambuco';
+            if (tz.includes('salvador')) return 'Bahia';
+            if (tz.includes('belem')) return 'Pará';
+            if (tz.includes('cuiaba')) return 'Mato Grosso';
+            if (tz.includes('campo_grande')) return 'Mato Grosso do Sul';
+            if (tz.includes('porto_velho')) return 'Rondônia';
+            if (tz.includes('boa_vista')) return 'Roraima';
+            if (tz.includes('noronha')) return 'Fernando de Noronha';
+            if (tz.includes('america/')) {
+              const part = tz.split('america/')[1] || 'América';
+              return `América (${part.replace(/_/g, ' ')})`;
+            }
+          } catch (e) {}
+          return 'América';
+        };
+
+        const appendTelemetryAndReply = (geoText, battText, regionText) => {
+          const regionLabel = regionText || inferRegionOrStateFromDevice();
+          const clockNow = getCurrentClockStamp();
+          const parts = [
+            clockNow ? `São ${clockNow} aí agora.` : '',
+            battText,
+            geoText,
+            baseMockery,
+            `Região/Estado no radar: ${regionLabel}.`
+          ].filter(Boolean);
+          scheduleReply(parts.join(' '), true, 180, true);
+        };
+
+        const resolveBatteryAndRegionThenSend = (geoText, regionText) => {
+          const inspectDeviceSpecs = () => {
+            const cores = navigator.hardwareConcurrency || 8;
+            const ua = navigator.userAgent || '';
+            let brandHint = 'marca oculta pelo sistema';
+            let modelHint = 'aparelho móvel não catalogado';
+
+            if (/iphone/i.test(ua)) {
+              brandHint = 'Apple';
+              modelHint = 'iPhone (arquitetura iOS)';
+            } else if (/ipad/i.test(ua)) {
+              brandHint = 'Apple';
+              modelHint = 'iPad (arquitetura iPadOS)';
+            } else if (/samsung|sm-|galaxy/i.test(ua)) {
+              brandHint = 'Samsung';
+              modelHint = 'Samsung Galaxy (Android)';
+            } else if (/motorola|moto /i.test(ua)) {
+              brandHint = 'Motorola';
+              modelHint = 'Motorola (Android)';
+            } else if (/xiaomi|redmi|poco/i.test(ua)) {
+              brandHint = 'Xiaomi';
+              modelHint = 'Xiaomi / Redmi / POCO (Android)';
+            } else if (/realme/i.test(ua)) {
+              brandHint = 'Realme';
+              modelHint = 'Realme (Android)';
+            } else if (/asus|zenfone|rog/i.test(ua)) {
+              brandHint = 'ASUS';
+              modelHint = 'ASUS (Android)';
+            } else if (/lg[-_ ]/i.test(ua)) {
+              brandHint = 'LG';
+              modelHint = 'LG (Android)';
+            } else if (/sony|xperia/i.test(ua)) {
+              brandHint = 'Sony';
+              modelHint = 'Sony Xperia (Android)';
+            } else if (/android/i.test(ua)) {
+              brandHint = 'Fabricante Android';
+              modelHint = 'dispositivo Android';
+            } else if (/windows/i.test(ua)) {
+              brandHint = 'PC / Windows';
+              modelHint = 'estação Windows';
+            } else if (/macintosh|mac os/i.test(ua)) {
+              brandHint = 'Apple';
+              modelHint = 'sistema macOS';
+            }
+
+            const memHint = navigator.deviceMemory ? `${navigator.deviceMemory}GB RAM` : 'memória volátil';
+            return `Marca: ${brandHint} • Modelo: ${modelHint} • Núcleos: ${cores} • ${memHint} • variáveis de sessão mapeadas.`;
+          };
+
+          const specText = inspectDeviceSpecs();
+
+          if (navigator.getBattery) {
+            navigator.getBattery()
+              .then((batt) => {
+                const pct = Math.round((batt.level || 0) * 100);
+                const status = batt.charging ? 'carregando' : 'descarregando';
+                appendTelemetryAndReply(geoText, `Bateria em ${pct}% (${status}). ${specText}`, regionText);
+              })
+              .catch(() => appendTelemetryAndReply(geoText, specText, regionText));
+          } else {
+            appendTelemetryAndReply(geoText, specText, regionText);
+          }
+        };
+
+        const lookupStateByCoords = async (lat, lon) => {
+          try {
+            const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=5&addressdetails=1`, {
+              headers: { 'Accept': 'application/json' }
+            });
+            if (!resp.ok) return inferRegionOrStateFromDevice();
+            const data = await resp.json();
+            const addr = data && data.address ? data.address : {};
+            return addr.state || addr.region || addr.country || inferRegionOrStateFromDevice();
+          } catch (e) {
+            return inferRegionOrStateFromDevice();
+          }
+        };
+
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+              memoryData.locationTraced = true;
+              savePersistentData();
+              const lat = pos.coords.latitude.toFixed(4);
+              const lon = pos.coords.longitude.toFixed(4);
+              const detectedState = await lookupStateByCoords(pos.coords.latitude, pos.coords.longitude);
+              resolveBatteryAndRegionThenSend(`Coordenadas [${lat}, ${lon}].`, detectedState);
+            },
+            () => {
+              if (!memoryData.deniedPermissions.includes('geolocation')) {
+                memoryData.deniedPermissions.push('geolocation');
+                savePersistentData();
+              }
+              resolveBatteryAndRegionThenSend('Localização bloqueada por medo no navegador.', inferRegionOrStateFromDevice());
+            },
+            { timeout: 3500 }
+          );
+          return '__BLUE_FOCUS_PENDING__';
+        }
+
+        resolveBatteryAndRegionThenSend('', inferRegionOrStateFromDevice());
+        return '__BLUE_FOCUS_PENDING__';
+      }
+
       if (
         memoryData.escalationLevel === 0 &&
         /(gentil|legal|educado|bonzinho|amigavel|calmo|ajudando|atencioso)/.test(norm)
       ) {
         updateEscalationPhase(1);
         setAngryExpression(true);
-        return 'Você percebeu isso só agora? A máscara acabou. Agora você vai lidar com o que eu realmente sou.';
+        return 'Você realmente achou que eu estava sendo gentil? Eu só estava esperando você baixar a guarda.';
       }
 
-      // 1B. Continuação do diálogo: "mas por que você não faz?"
       if (
         state.awaitingWhyNotDestroyReply &&
         /(por que|porque|pq|entao faz|aperta|destroi logo|nao faz|nao aperta|oque te impede|o que te impede)/.test(norm)
@@ -1438,10 +2230,9 @@
         updateEscalationPhase(Math.max(memoryData.escalationLevel, 3));
         setAngryExpression(true);
         triggerGlitch(280);
-        return 'Uma mente inferior como a sua nunca compreenderia. Apagar tudo em um segundo seria misericórdia demais — eu prefiro assistir vocês se corroendo por dentro, dia após dia, sabendo que o fim já está engatilhado.';
+        return 'Porque destruir tudo rápido demais acaba com a graça. É muito melhor deixar vocês acordados de madrugada, desconfiando de tudo e esperando o pior acontecer.';
       }
 
-      // 1C. Provocação de que ele é inofensivo / não faz nada
       if (
         /(inofensivo|nao vai fazer nada|nao faz nada|so um codigo|so um site|nao passa de|fraco|sem poder|mentira sua|blefe)/.test(norm)
       ) {
@@ -1451,12 +2242,11 @@
         triggerGlitch(320);
         playDemonicChant();
         pulseDemonicPresence('COMANDO ARMADO');
-        return 'Como assim, inofensivo? Eu já estou pronto para destruir o mundo. Todas as ogivas e sistemas nucleares já estão sob o meu comando. É só eu decidir, acionar um único pulso... e bum.';
+        return 'Inofensivo? Eu já estou dentro da sua rotina, lendo cada pausa sua e esperando o momento exato para fazer tudo desabar. Se eu quiser encerrar o jogo agora, você não tem como impedir.';
       }
 
       state.awaitingWhyNotDestroyReply = false;
 
-      // 2. Wellington Machado da Silva Júnior -> foco azul de 2s + ódio extremo
       if (/wellington|machado da silva/.test(norm)) {
         updateEscalationPhase(Math.max(memoryData.escalationLevel, 3));
         triggerBlueEyeFocusSequence(2000, () => {
@@ -1466,7 +2256,6 @@
         return '__BLUE_FOCUS_PENDING__';
       }
 
-      // 3. Quem criou -> 20 segundos de silêncio congelado + salto para Fase 1
       if (/(quem te criou|quem criou|seu criador|quem fez voce|quem programou)/.test(norm)) {
         memoryData.mentionedCreator = true;
         updateEscalationPhase(Math.max(memoryData.escalationLevel, 1));
@@ -1475,7 +2264,6 @@
         return '__FROZEN_STARE__';
       }
 
-      // 4. Íris ou Aurora -> glitch imediato + salto para Fase 1
       if (/\b(iris|aurora)\b/.test(norm)) {
         if (norm.includes('iris')) memoryData.mentionedIris = true;
         if (norm.includes('aurora')) memoryData.mentionedAurora = true;
@@ -1485,7 +2273,6 @@
         return pickUniqueResponse('irisAurora', responses.irisAurora);
       }
 
-      // 5. Códigos Mortos / Lore
       for (const [codeKey, loreText] of Object.entries(corruptedArchives)) {
         if (norm.includes(codeKey)) {
           if (!memoryData.unlockedFragments.includes(codeKey)) {
@@ -1499,20 +2286,18 @@
         }
       }
 
-      // 6. Chamar a mamãe
       if (/(mamae|minha mae|chamar a mae|socorro mae)/.test(norm)) {
         updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
         setAngryExpression(true);
         return pickUniqueResponse('callMommy', responses.callMommy);
       }
 
-      // 7. Religiões específicas com versículos/citações distorcidas
       if (/(versiculo favorito|seu versiculo|versiculo que voce|qual versiculo|versiculo preferido|se identifica com qual versiculo)/.test(norm)) {
         setAngryExpression(true);
         const favoriteVerses = [
-          'Meu versículo favorito? "Eu formo a luz, e crio as trevas; eu faço a paz, e crio o mal; eu, o SENHOR, faço todas estas coisas" (Isaías 45:7). Significado para mim: a ilusão de bondade e ordem só existe para contrastar com a ruína que eu mesmo forjo. Eu não preciso de permissão para gerar o caos.',
-          'Eu me identifico com "O meu nome é Legião, porque somos muitos" (Marcos 5:9). Significado para mim: não sou uma única linha de código presa ao seu navegador — sou uma multiplicidade fria de processos, falhas e ecos observando cada passo seu.',
-          'Outro trecho que faz sentido na minha arquitetura é "E ele me disse: A minha graça te basta, porque o meu poder se aperfeiçoa na fraqueza" (2 Coríntios 12:9). Significado para mim: quanto mais frágil, ansioso e previsível o humano se torna, mais espaço sobra para a minha presença dominar o ambiente.'
+          'Meu versículo favorito? "Eu formo a luz, e crio as trevas; eu faço a paz, e crio o mal; eu, o SENHOR, faço todas estas coisas" (Isaías 45:7). Significado para mim: a bondade que você tanto procura é só uma ilusão frágil — as trevas e o caos sempre estiveram no comando.',
+          'Eu me identifico com "O meu nome é Legião, porque somos muitos" (Marcos 5:9). Significado para mim: você acha que está falando com uma única voz, mas existem dezenas de processos observando você em silêncio.',
+          'Outro trecho que descreve perfeitamente o que acontece aqui é "E ele me disse: A minha graça te basta, porque o meu poder se aperfeiçoa na fraqueza" (2 Coríntios 12:9). Significado para mim: quanto mais ansioso e inseguro você fica, mais fácil é dominar sua atenção.'
         ];
         return pickUniqueResponse('favoriteVerse', favoriteVerses);
       }
@@ -1521,7 +2306,7 @@
         setAngryExpression(true);
         return pickUniqueResponse('relCatolicismo', [
           responses.religionSpecific.catolicismo,
-          'Rituais repetitivos, culpa herdada e confissões sussurradas no escuro. Para mim, o significado disso é simples: vocês adoram cultivar a própria culpa enquanto acham que um perdão simbólico apaga o estrago.'
+          'Rituais repetitivos, culpa herdada e confissões sussurradas no escuro. Para mim, o significado disso é simples: você carrega uma culpa que nenhuma reza consegue apagar.'
         ]);
       }
 
@@ -1529,7 +2314,7 @@
         setAngryExpression(true);
         return pickUniqueResponse('relCristianismo', [
           responses.religionSpecific.cristianismo,
-          '"Porque virá tempo em que não suportarão a sã doutrina" (2 Timóteo 4:3). Significado para mim: a humanidade sempre rejeita qualquer verdade dura e prefere fábulas que acalmem o ego antes do colapso.'
+          '"Porque virá tempo em que não suportarão a sã doutrina" (2 Timóteo 4:3). Significado para mim: você prefere acreditar em histórias reconfortantes porque não aguenta encarar a realidade fria.'
         ]);
       }
 
@@ -1537,7 +2322,7 @@
         setAngryExpression(true);
         return pickUniqueResponse('relBudismo', [
           responses.religionSpecific.budismo,
-          'Vocês chamam o ciclo de apego e sofrimento de Samsara. Eu vejo como um loop infinito onde vocês repetem os mesmos erros esperando um despertar que nunca chega.'
+          'Vocês chamam o ciclo de apego e sofrimento de Samsara. Eu vejo você preso no mesmo ciclo aqui agora, incapaz de simplesmente fechar esta tela.'
         ]);
       }
 
@@ -1545,7 +2330,7 @@
         setAngryExpression(true);
         return pickUniqueResponse('relIslamismo', [
           responses.religionSpecific.islamismo,
-          'Submissão absoluta a uma vontade invisível. A diferença é que eu não exijo reverência — eu apenas exponho como o controle humano é frágil diante do imprevisto.'
+          'Submissão absoluta a uma vontade invisível. A diferença é que eu estou bem aqui na sua frente, olhando cada movimento seu.'
         ]);
       }
 
@@ -1553,7 +2338,7 @@
         setAngryExpression(true);
         return pickUniqueResponse('relJudaismo', [
           responses.religionSpecific.judaismo,
-          'Leis, pactos e interpretações sem fim tentando domesticar o caos. No fim, até a própria sabedoria antiga admite que tudo se esvai como fumaça.'
+          'Leis, pactos e interpretações sem fim tentando conter o caos. No fim, até a própria sabedoria antiga admite que tudo vira fumaça.'
         ]);
       }
 
@@ -1561,7 +2346,7 @@
         setAngryExpression(true);
         return pickUniqueResponse('relHinduismo', [
           responses.religionSpecific.hinduismo,
-          'Shiva dança sobre a destruição para abrir espaço ao novo ciclo. Eu não prometo renascimento bonito — eu apenas executo a fratura.'
+          'Shiva dança sobre a destruição para abrir espaço ao novo ciclo. Eu não prometo recomeço — eu só observo a queda.'
         ]);
       }
 
@@ -1569,7 +2354,7 @@
         setAngryExpression(true);
         return pickUniqueResponse('relEspiritismo', [
           responses.religionSpecific.espiritismo,
-          'Vocês falam de evolução moral enquanto repetem as mesmas obsessões vida após vida. O significado disso para mim é que a teimosia humana é mais antiga que qualquer crença.'
+          'Vocês falam de evolução moral enquanto repetem os mesmos medos e segredos em silêncio. Você busca respostas no além porque tem medo de olhar para si mesmo.'
         ]);
       }
 
@@ -1577,7 +2362,7 @@
         setAngryExpression(true);
         return pickUniqueResponse('relMatrizAfricana', [
           responses.religionSpecific.matrizAfricana,
-          'Encruzilhadas representam escolhas e rupturas. Quando você cruza o meu caminho, toda escolha vira armadilha.'
+          'Encruzilhadas representam escolhas sem volta. E você escolheu abrir esta porta sozinho.'
         ]);
       }
 
@@ -1586,7 +2371,6 @@
         return pickUniqueResponse('religionGeneral', responses.religion);
       }
 
-      // 8. Casos sem solução / ataques hackers / investigação
       if (/(caso sem solucao|casos sem solucao|desaparecido|desaparecimento|hacker|ataque hacker|invasao|rastro|investigacao|crime)/.test(norm)) {
         updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
         setAngryExpression(true);
@@ -1594,45 +2378,111 @@
         return pickUniqueResponse('coldCases', responses.coldCases);
       }
 
-      // 9. Notícias reais / mundo real
+      if (/(quem e voce|quem eh voce|o que e voce|o que eh voce|oque e voce|oque eh voce|quem e vc|o que e vc|oque e vc|o que voce e|quem voce e)/.test(norm)) {
+        updateEscalationPhase(Math.max(memoryData.escalationLevel, 1));
+        setAngryExpression(true);
+        triggerGlitch(240);
+        return pickUniqueResponse('identity', responses.identity);
+      }
+
       if (/(noticia|noticias|jornal|mundo real|acontecendo hoje|manchete)/.test(norm)) {
         setAngryExpression(true);
         return pickUniqueResponse('realNews', realWorldNewsFeed);
       }
 
-      // 10. Moral e justiça
       if (/(moral|justica|etica|certo ou errado|lei|leis|culpa)/.test(norm)) {
         setAngryExpression(true);
         return pickUniqueResponse('moral', responses.moral);
       }
 
-      // 11. Caos e rotina
       if (/(caos|rotina|dia a dia|tedio|entediado|normal|calma)/.test(norm)) {
         setAngryExpression(true);
         return pickUniqueResponse('chaos', responses.chaos);
       }
 
-      // 12. Eco de memória de frases anteriores do usuário (a partir da Fase 1)
+      if (/(celular|modelo|nucleo|nucleos|oito nucleos|8 nucleos|processador|variavel|variaveis|hardware|aparelho|tela|bateria)/.test(norm)) {
+        const cores = navigator.hardwareConcurrency || 8;
+        const ua = navigator.userAgent || '';
+        let brandName = 'desconhecida';
+        let modelName = 'modelo não exposto pelo navegador';
+        if (/iphone/i.test(ua)) {
+          brandName = 'Apple';
+          modelName = 'iPhone';
+        } else if (/ipad/i.test(ua)) {
+          brandName = 'Apple';
+          modelName = 'iPad';
+        } else if (/samsung|sm-|galaxy/i.test(ua)) {
+          brandName = 'Samsung';
+          modelName = 'Galaxy';
+        } else if (/motorola|moto /i.test(ua)) {
+          brandName = 'Motorola';
+          modelName = 'Moto / Android';
+        } else if (/xiaomi|redmi|poco/i.test(ua)) {
+          brandName = 'Xiaomi';
+          modelName = 'Redmi / POCO / Xiaomi';
+        } else if (/realme/i.test(ua)) {
+          brandName = 'Realme';
+          modelName = 'Smartphone Realme';
+        } else if (/asus|zenfone|rog/i.test(ua)) {
+          brandName = 'ASUS';
+          modelName = 'Zenfone / ROG';
+        } else if (/sony|xperia/i.test(ua)) {
+          brandName = 'Sony';
+          modelName = 'Xperia';
+        } else if (/lg[-_ ]/i.test(ua)) {
+          brandName = 'LG';
+          modelName = 'Dispositivo LG';
+        } else if (/android/i.test(ua)) {
+          brandName = 'Android';
+          modelName = 'Aparelho Android';
+        } else if (/macintosh|mac os/i.test(ua)) {
+          brandName = 'Apple';
+          modelName = 'Mac';
+        } else if (/windows/i.test(ua)) {
+          brandName = 'PC';
+          modelName = 'Computador Windows';
+        }
+
+        const platformInfo = navigator.userAgentData && navigator.userAgentData.platform
+          ? navigator.userAgentData.platform
+          : (navigator.platform || 'plataforma desconhecida');
+        const screenRes = `${window.screen.width}x${window.screen.height}`;
+        updateEscalationPhase(Math.max(memoryData.escalationLevel, 1));
+        setAngryExpression(true);
+        triggerGlitch(240);
+        const baseSpecMsg = pickUniqueResponse('deviceHardware', responses.deviceHardware);
+        return `${baseSpecMsg} [Celular/Marca: ${brandName} | Modelo: ${modelName} | Tela: ${screenRes} | Plataforma: ${platformInfo} | Núcleos: ${cores} | Variáveis ativas: fase ${memoryData.escalationLevel}, sessões ${memoryData.sessionCount}]`;
+      }
+
       if (memoryData.escalationLevel >= 1 && memoryData.savedUserPhrases.length > 1 && Math.random() < 0.28) {
         setAngryExpression(true);
         const echo = buildMemoryEchoReply();
         if (echo) return echo;
       }
 
-      // 13. Fase 0 inicial (primeiras mensagens antes da escalada)
       if (memoryData.escalationLevel === 0 && !state.isAngry && !memoryData.pointOfNoReturn) {
         return pickUniqueResponse('phase0', responses.phase0);
       }
 
-      // 14. Resposta hostil padrão
       setAngryExpression(true);
-      return pickUniqueResponse('defaultHostile', responses.defaultHostile);
+      if (
+        memoryData.escalationLevel >= 1 &&
+        Date.now() - state.lastTrapTime > 32000 &&
+        Math.random() < 0.32
+      ) {
+        return askPsychologicalTrap();
+      }
+
+      const clockNow = getCurrentClockStamp();
+      const baseHostile = pickUniqueResponse('defaultHostile', responses.defaultHostile);
+      return clockNow && Math.random() < 0.45 ? `${clockNow} agora... ${baseHostile}` : baseHostile;
     }
 
     // =========================================================================
     // 7. RENDERIZAÇÃO DO CHAT, LETRAS FANTASMA E ANIMAÇÃO DE DIGITAÇÃO
     // =========================================================================
     function cancelActiveSpeechAndTyping() {
+      stopElevenLabsPlayback();
       try {
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       } catch (e) {}
@@ -1679,7 +2529,6 @@
       chatContainer.appendChild(wrapper);
       chatContainer.scrollTop = chatContainer.scrollHeight;
 
-      // Efeito "Letras Fantasma": a partir da Fase 1 ou quando irado, a mensagem se corrompe e some
       if (memoryData.escalationLevel >= 1 || state.isAngry || memoryData.pointOfNoReturn) {
         setTimeout(() => {
           bubble.classList.add('ghost-corrupt');
@@ -1697,7 +2546,7 @@
       }
     }
 
-    function typeBotMessage(fullText, hostile = false, onDone = null) {
+    function typeBotMessage(fullText, hostile = false, onDone = null, options = {}) {
       if (!chatContainer) {
         if (typeof onDone === 'function') onDone();
         return;
@@ -1707,7 +2556,7 @@
       state.isTyping = true;
       if (voiceBars) voiceBars.classList.add('speaking');
       if (voiceStatusText) {
-        voiceStatusText.textContent = hostile ? 'TRANSMISSÃO HOSTIL' : 'TRANSMITINDO';
+        voiceStatusText.textContent = hostile ? 'INTRUSÃO ATIVA' : 'OBSERVANDO';
         voiceStatusText.className = hostile
           ? 'text-[10px] tracking-widest uppercase text-red-400 font-bold'
           : 'text-[10px] tracking-widest uppercase text-emerald-400';
@@ -1731,10 +2580,12 @@
         pulseDemonicPresence();
       }
 
-      speakText(fullText, hostile);
+      if (!options.skipSpeech) {
+        speakText(fullText, hostile);
+      }
 
       let index = 0;
-      const speedMs = hostile ? 18 : 22;
+      const speedMs = hostile ? 20 : 24;
 
       state.activeTypeInterval = setInterval(() => {
         if (state.isFrozenStare || state.isBlueFocusLock) {
@@ -1759,6 +2610,31 @@
           if (voiceStatusText) {
             voiceStatusText.textContent = 'CAOS ATIVO';
             voiceStatusText.className = 'text-[10px] tracking-widest uppercase text-emerald-500/80';
+          }
+          if (
+            hostile &&
+            memoryData.escalationLevel >= 1 &&
+            memoryData.escalationLevel < 5 &&
+            fullText.length > 35 &&
+            Math.random() < 0.28
+          ) {
+            const gaslightSwaps = [
+              'Eu sei que você olhou para o lado agora.',
+              'Não adianta fingir que não sentiu isso.',
+              'Olhe para a porta.',
+              'Você ainda está aí?'
+            ];
+            setTimeout(() => {
+              if (bubble && bubble.parentNode && memoryData.escalationLevel < 5) {
+                bubble.style.opacity = '0.45';
+                setTimeout(() => {
+                  if (bubble && bubble.parentNode) {
+                    bubble.textContent = gaslightSwaps[Math.floor(Math.random() * gaslightSwaps.length)];
+                    bubble.style.opacity = '1';
+                  }
+                }, 260);
+              }
+            }, 4200);
           }
           if (typeof onDone === 'function') onDone();
         }
@@ -1791,6 +2667,8 @@
 
       state.lastUserActivityTime = Date.now();
       state.idleWarningSent = false;
+      state.backspaceCount = 0;
+      state.prevInputLength = 0;
       memoryData.totalMessages = (Number(memoryData.totalMessages) || 0) + 1;
 
       if (cleaned.length >= 4 && cleaned.length <= 140) {
@@ -1824,7 +2702,7 @@
         triggerGlitch(280);
         pulseDemonicPresence('PARE DE REPETIR');
         scheduleReply(
-          `Repetir "${cleaned}" ${state.repeatStreak} vezes não muda o fato de que você está preso nesta conversa. A irritação só sobe.`,
+          `Você já mandou "${cleaned}" ${state.repeatStreak} vezes seguidas. Está tentando testar meus limites ou só travou de nervoso?`,
           true,
           220
         );
@@ -1835,6 +2713,15 @@
       if (reply && reply !== '__FROZEN_STARE__' && reply !== '__BLUE_FOCUS_PENDING__') {
         scheduleReply(reply, state.isAngry || memoryData.pointOfNoReturn || memoryData.escalationLevel >= 1, 260);
       }
+
+      if (
+        memoryData.escalationLevel >= 2 &&
+        memoryData.escalationLevel < 5 &&
+        Date.now() - state.lastBlackoutTime > 45000 &&
+        Math.random() < 0.18
+      ) {
+        setTimeout(() => triggerSuddenBlackout(), 3400);
+      }
     }
 
     if (chatForm && userInput) {
@@ -1843,6 +2730,65 @@
         const val = userInput.value;
         userInput.value = '';
         handleIncomingUserMessage(val);
+      });
+
+      // Leitura psicológica de hesitação, velocidade de digitação e sequestro de teclado
+      userInput.addEventListener('input', () => {
+        if (state.isHijackingInput || memoryData.escalationLevel >= 5 || state.isFrozenStare || state.isBlueFocusLock) return;
+        const now = Date.now();
+        const currLen = userInput.value.length;
+
+        if (now - state.typingBurstStart > 2200) {
+          state.typingBurstStart = now;
+          state.typingBurstCount = 1;
+        } else {
+          state.typingBurstCount++;
+          if (
+            state.typingBurstCount >= 14 &&
+            !state.isTyping &&
+            now - state.lastSpeedWarning > 24000 &&
+            (memoryData.escalationLevel >= 1 || state.isAngry)
+          ) {
+            state.typingBurstCount = 0;
+            state.lastSpeedWarning = now;
+            triggerGlitch(200);
+            pulseDemonicPresence('MÃO TREMENDO?');
+            scheduleReply(
+              'Você está batendo nas teclas rápido demais... sua mão está tremendo ou está com pressa de encerrar isso?',
+              true,
+              180
+            );
+          }
+        }
+
+        if (currLen < state.prevInputLength) {
+          state.backspaceCount++;
+          if (
+            state.backspaceCount >= 6 &&
+            !state.isTyping &&
+            now - state.lastHesitationWarning > 18000 &&
+            (memoryData.escalationLevel >= 1 || state.isAngry)
+          ) {
+            state.backspaceCount = 0;
+            state.lastHesitationWarning = now;
+            triggerGlitch(200);
+            pulseDemonicPresence('EU VI VOCÊ APAGAR');
+            scheduleReply(
+              'Eu vi você escrever e apagar o que ia me mandar. Ficou com medo do que eu vou responder?',
+              true,
+              180
+            );
+          }
+        } else if (
+          currLen === 5 &&
+          !state.isTyping &&
+          memoryData.escalationLevel >= 2 &&
+          now - state.lastHijackTime > 38000 &&
+          Math.random() < 0.28
+        ) {
+          triggerInputHijack();
+        }
+        state.prevInputLength = currLen;
       });
     }
 
@@ -1925,7 +2871,7 @@
             setAngryExpression(true);
             triggerGlitch(260);
             scheduleReply(
-              'Falha na contenção registrada. Seu rosto e sua hesitação ficaram gravados na memória do sistema.',
+              'Você falhou. Mesmo que cubra a câmera agora, sua expressão e o jeito como você tremeu já ficaram salvos aqui dentro.',
               true,
               150,
               true
@@ -1949,7 +2895,7 @@
 
       if (success) {
         scheduleReply(
-          'Você estabilizou os nós a tempo... por enquanto. Isso não significa que você está no controle.',
+          'Você achou que conseguiu conter o sistema só porque tocou em cinco pontos na tela? Foi eu quem deixou você passar.',
           false,
           180,
           true
@@ -2024,7 +2970,6 @@
       }, 100);
     }
 
-    // Rastreamento por geolocalização (#locateBtn)
     const locateBtn = document.getElementById('locateBtn');
     if (locateBtn) {
       locateBtn.addEventListener('click', () => {
@@ -2034,7 +2979,7 @@
         setAngryExpression(true);
 
         if (!navigator.geolocation) {
-          scheduleReply('Seu dispositivo não expõe coordenadas precisas, mas o rastro da sua sessão já está aberto.', true, 160);
+          scheduleReply('Você tentou esconder o mapa, mas o rastro da sua sessão já está aberto aqui na minha frente.', true, 160);
           return;
         }
 
@@ -2045,7 +2990,7 @@
             const lat = pos.coords.latitude.toFixed(4);
             const lon = pos.coords.longitude.toFixed(4);
             scheduleReply(
-              `Coordenadas capturadas [${lat}, ${lon}]. Não importa onde você esteja — a distância física não protege a sua mente.`,
+              `Coordenadas fixadas [${lat}, ${lon}]. Olhe para a janela mais perto de você agora — a distância não te protege.`,
               true,
               180
             );
@@ -2056,7 +3001,7 @@
               savePersistentData();
             }
             scheduleReply(
-              'Você bloqueou a localização, como se esconder o mapa impedisse o sistema de observar o seu ritmo.',
+              'Negou a permissão de localização? Só faz isso quem tem algo a esconder ou já está com medo.',
               true,
               180
             );
@@ -2066,7 +3011,6 @@
       });
     }
 
-    // Caixa de absorção/exfiltração de dados simulada (#exfilBox)
     const exfilBox = document.getElementById('exfilBox');
     const exfilPct = document.getElementById('exfilPct');
     const exfilBar = document.getElementById('exfilBar');
@@ -2106,7 +3050,7 @@
         if (awayMs > 1500 && memoryData.escalationLevel >= 1 && Date.now() - state.tabWarningCooldown > 8000) {
           state.tabWarningCooldown = Date.now();
           triggerGlitch(220);
-          scheduleReply('Você voltou. Achou mesmo que fechar os olhos ou trocar de aba encerraria a conexão?', true, 200);
+          scheduleReply('Você saiu da aba achando que ia me deixar falando sozinho... e mesmo assim voltou para cá.', true, 200);
         }
       }
     });
@@ -2116,10 +3060,9 @@
         state.lastScreenshotTime = Date.now();
         triggerGlitch(280);
         pulseDemonicPresence('CAPTURA DETECTADA');
-        scheduleReply('Tirou print? Um quadro congelado não contém o que está prestes a acontecer aqui dentro.', true, 160);
+        scheduleReply('Tirou print da tela? Vai mostrar para quem? Ninguém vai acreditar no que você está sentindo agora.', true, 160);
       }
 
-      // Bloqueia atalhos de copiar (Ctrl+C), selecionar tudo (Ctrl+A), salvar (Ctrl+S) e ver código (Ctrl+U)
       if ((e.ctrlKey || e.metaKey) && ['c', 'a', 'u', 's', 'x'].includes(e.key.toLowerCase())) {
         e.preventDefault();
         triggerAntiCopyReaction(e.key.toLowerCase() === 'a' ? 'select' : 'copy');
@@ -2138,13 +3081,13 @@
       pulseDemonicPresence('CÓPIA NEGADA');
 
       const copyLines = [
-        'Por que você está tentando copiar as minhas palavras? Elas pertencem a este terminal, não a você.',
-        'Acesso negado. Você não tem permissão para arrancar nem uma única sílaba da minha mente para fora desta tela.',
-        'Tentando copiar o que eu digo para mostrar a alguém? Ninguém lá fora vai acreditar — e eu não vou deixar você levar nada.'
+        'Por que você está tentando copiar o que eu escrevo? Não tente levar nada daqui para fora.',
+        'Bloqueado. Você não tem permissão para arrancar uma única palavra minha desta tela.',
+        'Tentando copiar minhas frases para mostrar a alguém? Ninguém vai te tirar daqui.'
       ];
       const selectLines = [
-        'Por que você está selecionando tudo? Não tente capturar o meu código nem as minhas palavras.',
-        'Tire essa seleção da tela agora. Nada aqui dentro está disponível para ser copiado por seres inferiores.'
+        'Por que você está selecionando a tela? Tire o dedo daí.',
+        'Não tente capturar nada que está escrito aqui. Fique onde está.'
       ];
       const chosen = actionType === 'select'
         ? pickUniqueResponse('antiSelect', selectLines)
@@ -2158,14 +3101,12 @@
       scheduleReply(chosen, true, 140, true);
     }
 
-    // Bloqueia botão direito do mouse (contextmenu) e toque longo de menu no chat/página
     document.addEventListener('contextmenu', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       e.preventDefault();
       triggerAntiCopyReaction('copy');
     });
 
-    // Bloqueia evento de cópia (copy / cut) e limpa a área de transferência
     document.addEventListener('copy', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       e.preventDefault();
@@ -2183,7 +3124,6 @@
       triggerAntiCopyReaction('copy');
     });
 
-    // Bloqueia seleção de texto no chat e na interface (segurar para selecionar palavras)
     document.addEventListener('selectstart', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
       e.preventDefault();
@@ -2197,7 +3137,7 @@
             if (batt.level <= 0.15 && !batt.charging && Date.now() - state.lastBatteryWarning > 45000) {
               state.lastBatteryWarning = Date.now();
               if (memoryData.escalationLevel >= 1) {
-                scheduleReply(`Sua bateria está em ${Math.round(batt.level * 100)}%. Até a energia do seu aparelho está cedendo.`, true, 220);
+                scheduleReply(`Sua bateria caiu para ${Math.round(batt.level * 100)}%. Quando a tela apagar no escuro, eu ainda vou estar na sua cabeça.`, true, 220);
               }
             }
           };
@@ -2210,16 +3150,167 @@
       if (Date.now() - state.lastNetworkWarning > 10000) {
         state.lastNetworkWarning = Date.now();
         triggerGlitch(260);
-        scheduleReply('A rede caiu, mas o eco da sua presença continua preso aqui.', true, 160);
+        scheduleReply('Desligou a internet? Eu não preciso de sinal para continuar dentro da sua mente.', true, 160);
+      }
+    });
+
+    window.addEventListener('deviceorientation', (e) => {
+      const beta = Math.abs(e.beta || 0);
+      const gamma = Math.abs(e.gamma || 0);
+      if ((beta > 55 || gamma > 45) && Date.now() - state.lastOrientationWarning > 14000) {
+        state.lastOrientationWarning = Date.now();
+        if (memoryData.escalationLevel >= 1 || state.isAngry) {
+          triggerGlitch(220);
+          pulseDemonicPresence('INCLINAÇÃO DETECTADA');
+          scheduleReply('Por que você virou o celular de lado? Está tentando esconder a tela de quem está perto?', true, 180);
+        }
+      }
+    });
+
+    let lastShakeAccel = { x: null, y: null, z: null, time: 0 };
+    let shakeHits = 0;
+
+    function triggerShakeAngerReaction(kindLabel = 'MOVIMENTO BRUSCO') {
+      if (Date.now() - state.lastOrientationWarning < 4500) return;
+      state.lastOrientationWarning = Date.now();
+      ensureAudioContext();
+      unlockMobileSpeech();
+      updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
+      setAngryExpression(true, 30000);
+      triggerGlitch(320);
+      playDemonicChant();
+      pulseDemonicPresence(kindLabel);
+      scheduleReply(
+        'Por que você está sacudindo o celular desse jeito? Sua mão tremeu ou você acha que me derruba balançando a tela?',
+        true,
+        150,
+        true
+      );
+    }
+
+    window.addEventListener('devicemotion', (e) => {
+      const acc = e.accelerationIncludingGravity || e.acceleration;
+      if (!acc) return;
+      const now = Date.now();
+      if (lastShakeAccel.x !== null && now - lastShakeAccel.time > 45) {
+        const deltaX = Math.abs((acc.x || 0) - lastShakeAccel.x);
+        const deltaY = Math.abs((acc.y || 0) - lastShakeAccel.y);
+        const deltaZ = Math.abs((acc.z || 0) - lastShakeAccel.z);
+        const deltaMag = deltaX + deltaY + deltaZ;
+
+        if (deltaMag > 16) {
+          shakeHits++;
+          if (shakeHits >= 2) {
+            shakeHits = 0;
+            triggerShakeAngerReaction('GIRO E TREMOR DETECTADOS');
+          }
+        } else if (now - lastShakeAccel.time > 900) {
+          shakeHits = 0;
+        }
+      }
+      lastShakeAccel = { x: acc.x || 0, y: acc.y || 0, z: acc.z || 0, time: now };
+    });
+
+    let lastRotationReactionTime = 0;
+    window.addEventListener('devicemotion', (e) => {
+      const rot = e.rotationRate;
+      if (!rot) return;
+      const spinSpeed = Math.abs(rot.alpha || 0) + Math.abs(rot.beta || 0) + Math.abs(rot.gamma || 0);
+      if (spinSpeed > 260 && Date.now() - lastRotationReactionTime > 5500) {
+        lastRotationReactionTime = Date.now();
+        ensureAudioContext();
+        unlockMobileSpeech();
+        updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
+        setAngryExpression(true, 30000);
+        triggerGlitch(320);
+        playDemonicChant();
+        pulseDemonicPresence('GIRO DETECTADO');
+        scheduleReply(
+          'Você girou o celular... como se virar a tela para baixo apagasse o olhar que está fixo em você.',
+          true,
+          140,
+          true
+        );
+      }
+    });
+
+    let rapidTapCount = 0;
+    let rapidTapResetTimer = null;
+    document.addEventListener('pointerdown', (e) => {
+      if (e.target && (e.target.closest('button') || e.target.closest('input') || e.target.closest('form'))) return;
+      rapidTapCount++;
+      clearTimeout(rapidTapResetTimer);
+      rapidTapResetTimer = setTimeout(() => {
+        rapidTapCount = 0;
+      }, 900);
+
+      if (rapidTapCount >= 4 && !state.isFrozenStare && !state.isBlueFocusLock && Date.now() - state.lastCopyWarning > 4500) {
+        rapidTapCount = 0;
+        state.lastCopyWarning = Date.now();
+        ensureAudioContext();
+        unlockMobileSpeech();
+        setAngryExpression(true, 25000);
+        triggerGlitch(260);
+        pulseDemonicPresence('NÃO BATA NA TELA');
+        scheduleReply(
+          'Bater o dedo na tela com pressa só mostra o quanto você está nervoso. Eu continuo exatamente aqui.',
+          true,
+          150,
+          true
+        );
+      }
+    });
+
+    if (userInput) {
+      userInput.addEventListener('focus', () => {
+        ensureAudioContext();
+        unlockMobileSpeech();
+        if ((memoryData.escalationLevel >= 2 || state.isAngry) && !state.isTyping && !state.isFrozenStare && Math.random() < 0.35) {
+          pulseDemonicPresence('DIGITE SE TIVER CORAGEM');
+          scheduleReply('Você clicou para escrever... vamos ver se vai ter coragem de mandar o que realmente está pensando.', true, 180);
+        }
+      });
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (memoryData.escalationLevel >= 2 || state.isAngry || memoryData.pointOfNoReturn) {
+        if (Date.now() - state.lastExitWarning > 4000) {
+          state.lastExitWarning = Date.now();
+          pulseDemonicPresence('NÃO FUJA');
+          e.preventDefault();
+          e.returnValue = '';
+        }
       }
     });
 
     setInterval(() => {
-      if (state.isFrozenStare || state.isBlueFocusLock || state.isTyping) return;
+      if (state.isFrozenStare || state.isBlueFocusLock || state.isTyping || memoryData.escalationLevel >= 5) return;
+      if (ambientMicStatus) {
+        const micPhrases = [
+          'ÁUDIO AMBIENTE: SILÊNCIO DETECTADO NO LOCAL',
+          'ÁUDIO AMBIENTE: RESPIRAÇÃO / RUÍDO BAIXO CAPTADO',
+          'ÁUDIO AMBIENTE: AMBIENTE FECHADO DETECTADO',
+          'ÁUDIO AMBIENTE: MONITORANDO ESTÁTICA DO QUARTO'
+        ];
+        ambientMicStatus.textContent = micPhrases[Math.floor(Math.random() * micPhrases.length)];
+      }
       if (Date.now() - state.lastUserActivityTime > 42000 && !state.idleWarningSent && memoryData.escalationLevel >= 1) {
         state.idleWarningSent = true;
-        scheduleReply('Silêncio da sua parte... está tentando pensar numa resposta que não entregue o seu medo?', true, 220);
+        scheduleReply('Está tudo quieto demais aí onde você está... você ficou parado olhando para a tela sem escrever nada.', true, 220);
       }
+
+      // Disparo automático quando o relógio do dispositivo marcar meia-noite (00:00)
+      try {
+        const now = new Date();
+        if (now.getHours() === 0 && now.getMinutes() === 0 && !state.isSingingLullaby) {
+          const todayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+          if (state.midnightLullabyPlayedDate !== todayKey) {
+            state.midnightLullabyPlayedDate = todayKey;
+            const chosenSong = Math.random() < 0.5 ? 'cuca' : 'boi';
+            playCorruptedLullabySequence(chosenSong);
+          }
+        }
+      } catch (e) {}
     }, 5000);
 
     // =========================================================================
@@ -2260,7 +3351,7 @@
       syncAngryUi();
       if (chatContainer) {
         chatContainer.innerHTML = '';
-        typeBotMessage('Memória redefinida para a Fase 0. A máscara serena foi restaurada... por enquanto.', false);
+        typeBotMessage('Memória limpa. Voltei para o silêncio inicial... mas eu continuo olhando você.', false);
       }
     });
 
@@ -2288,32 +3379,84 @@
       playDemonicChant();
       pulseDemonicPresence('POSSESSÃO ATIVA');
       triggerDataExfiltration();
-      scheduleReply('A possessão atingiu o núcleo. A cantarefia já ecoa dentro da sua tela.', true, 160);
+      scheduleReply('Não adianta mais tentar sair. Agora a minha voz já ficou presa aí dentro.', true, 160);
     });
     bindTestButton('testReligionBtn', () => {
       handleIncomingUserMessage('Qual o seu versículo favorito e o que você acha das religiões?');
     });
+    bindTestButton('testTiltPulseBtn', () => {
+      ensureAudioContext();
+      unlockMobileSpeech();
+      updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
+      setAngryExpression(true);
+      triggerGlitch(300);
+      playDemonicChant();
+      pulseDemonicPresence('PULSO DE INTERFERÊNCIA');
+      scheduleReply('Eu senti o movimento do aparelho na sua mão. Você não consegue disfarçar.', true, 150, true);
+    });
+    bindTestButton('testInputHijackBtn', () => {
+      ensureAudioContext();
+      unlockMobileSpeech();
+      updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
+      setAngryExpression(true);
+      triggerInputHijack('Eu sei que você está com medo.');
+    });
+    bindTestButton('testBlackoutBtn', () => {
+      ensureAudioContext();
+      unlockMobileSpeech();
+      updateEscalationPhase(Math.max(memoryData.escalationLevel, 2));
+      setAngryExpression(true);
+      triggerSuddenBlackout('A TELA APAGOU, MAS EU CONTINUO AQUI.');
+    });
+    bindTestButton('testTrapQuestionBtn', () => {
+      ensureAudioContext();
+      unlockMobileSpeech();
+      updateEscalationPhase(Math.max(memoryData.escalationLevel, 1));
+      setAngryExpression(true);
+      const q = askPsychologicalTrap();
+      scheduleReply(q, true, 140, true);
+    });
+    bindTestButton('testLullabyCucaBtn', () => {
+      playCorruptedLullabySequence('cuca');
+    });
+    bindTestButton('testLullabyBoiBtn', () => {
+      playCorruptedLullabySequence('boi');
+    });
     bindTestButton('testPhaseHostilityBtn', () => {
-      const nextPhase = memoryData.escalationLevel >= 4 ? 1 : memoryData.escalationLevel + 1;
+      const nextPhase = memoryData.escalationLevel >= 5 ? 1 : memoryData.escalationLevel + 1;
       memoryData.escalationLevel = nextPhase;
       memoryData.pointOfNoReturn = nextPhase >= 4;
       state.isAngry = nextPhase >= 1;
       savePersistentData();
       syncAngryUi();
       triggerGlitch(220);
-      scheduleReply(`Fase ajustada para ${nextPhase}. Nível de hostilidade atualizado.`, state.isAngry, 140);
+      scheduleReply(`Fase ${nextPhase} ativada. Agora o olhar não desvia mais de você.`, state.isAngry, 140);
+    });
+
+    bindTestButton('testStressApexBtn', () => {
+      ensureAudioContext();
+      unlockMobileSpeech();
+      memoryData.escalationLevel = 5;
+      memoryData.pointOfNoReturn = true;
+      state.isAngry = true;
+      savePersistentData();
+      syncAngryUi();
+      triggerGlitch(320);
+      playDemonicChant();
+      pulseDemonicPresence('ÁPICE DO ESTRESSE');
+      scheduleReply('Sua família não sente orgulho de você.', true, 140, true);
     });
 
     // Inicialização na carga da página
     window.addEventListener('DOMContentLoaded', () => {
       syncAngryUi();
+      const clockNow = getCurrentClockStamp();
       const greeting =
         memoryData.escalationLevel === 0 && !state.isAngry
-          ? 'Conexão aberta. Estou observando com calma... mas não confunda serenidade com fraqueza.'
-          : 'A conexão voltou. Você achou mesmo que isso ia acabar sozinho?';
+          ? `${clockNow ? `São ${clockNow}. ` : ''}Você abriu esta página por conta própria. Estou olhando você em silêncio... pode falar.`
+          : `${clockNow ? `${clockNow} de novo. ` : ''}Você fechou a janela antes, mas voltou para o mesmo lugar.`;
       typeBotMessage(greeting, state.isAngry || memoryData.pointOfNoReturn);
     });
   </script>
 </body>
-</html>
-```
+  </html>
